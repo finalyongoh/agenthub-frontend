@@ -33,10 +33,27 @@ const posts = ref([])
 const discussions = ref([])
 const syncLogs = ref([])
 const repositories = ref([])
+const bookmarks = ref([])
+const notifications = ref([])
+const bookmarkPage = reactive({
+  page: 1,
+  limit: 20,
+  total: 0,
+})
+const notificationPage = reactive({
+  page: 1,
+  limit: 20,
+  total: 0,
+  read: null,
+})
+const unreadCount = ref(0)
 const hasToken = computed(() => token.value.length > 0)
 const currentUserId = computed(() => currentUser.value?.id || '')
 const selectedRepository = computed(
   () => repositories.value.find((repository) => repository.id === discussionForm.repositoryId) || null,
+)
+const bookmarkedRepositoryIds = computed(() =>
+  new Set(bookmarks.value.map((bookmark) => bookmark.repository.id)),
 )
 
 const syncForm = reactive({
@@ -132,6 +149,9 @@ async function login() {
   if (data?.accessToken) {
     setToken(data.accessToken)
     currentUser.value = data.user
+    await loadBookmarks()
+    await loadUnreadCount()
+    await loadUnreadNotifications()
   }
 }
 
@@ -253,6 +273,93 @@ async function loadRepositories() {
   }
 }
 
+async function createBookmark(repositoryId) {
+  const data = await request(`/api/repositories/${repositoryId}/bookmark`, {
+    method: 'POST',
+  })
+
+  if (data) {
+    bookmarkPage.page = 1
+    await loadBookmarks()
+  }
+}
+
+async function deleteBookmark(repositoryId) {
+  await request(`/api/repositories/${repositoryId}/bookmark`, {
+    method: 'DELETE',
+  })
+
+  await loadBookmarks()
+}
+
+async function loadBookmarks() {
+  const data = await request(`/api/bookmarks?page=${bookmarkPage.page}&limit=${bookmarkPage.limit}`)
+  bookmarks.value = Array.isArray(data?.items) ? data.items : []
+  bookmarkPage.total = data?.total || 0
+}
+
+async function loadNotifications() {
+  notificationPage.read = null
+  const data = await request(`/api/notifications?page=${notificationPage.page}&limit=${notificationPage.limit}`)
+  notifications.value = Array.isArray(data?.items) ? data.items : []
+  notificationPage.total = data?.total || 0
+}
+
+async function loadUnreadNotifications() {
+  notificationPage.read = false
+  const data = await request(`/api/notifications?read=false&page=${notificationPage.page}&limit=${notificationPage.limit}`)
+  notifications.value = Array.isArray(data?.items) ? data.items : []
+  notificationPage.total = data?.total || 0
+  await loadUnreadCount()
+}
+
+async function loadUnreadCount() {
+  const data = await request('/api/notifications/unread-count')
+  unreadCount.value = data?.count || 0
+}
+
+async function markNotificationAsRead(notificationId) {
+  const data = await request(`/api/notifications/${notificationId}/read`, {
+    method: 'POST',
+  })
+
+  if (data) {
+    await loadUnreadCount()
+    await loadNotifications()
+  }
+}
+
+async function markAllNotificationsAsRead() {
+  await request('/api/notifications/read-all', {
+    method: 'POST',
+  })
+  notificationPage.page = 1
+  await loadUnreadCount()
+  await loadNotifications()
+}
+
+async function moveBookmarkPage(delta) {
+  const nextPage = bookmarkPage.page + delta
+  if (nextPage < 1 || (nextPage - 1) * bookmarkPage.limit >= bookmarkPage.total) {
+    return
+  }
+  bookmarkPage.page = nextPage
+  await loadBookmarks()
+}
+
+async function moveNotificationPage(delta) {
+  const nextPage = notificationPage.page + delta
+  if (nextPage < 1 || (nextPage - 1) * notificationPage.limit >= notificationPage.total) {
+    return
+  }
+  notificationPage.page = nextPage
+  if (notificationPage.read === false) {
+    await loadUnreadNotifications()
+  } else {
+    await loadNotifications()
+  }
+}
+
 async function requestAnalysis(repositoryId) {
   const data = await request(`/api/repositories/${repositoryId}/analysis`, {
     method: 'POST',
@@ -277,6 +384,9 @@ function clearResult() {
 onMounted(() => {
   if (hasToken.value) {
     loadMe()
+    loadBookmarks()
+    loadUnreadCount()
+    loadUnreadNotifications()
   }
 })
 </script>
@@ -354,6 +464,10 @@ onMounted(() => {
       </div>
       <div class="button-row">
         <button type="button" :disabled="!hasToken" @click="loadMe">내 정보</button>
+        <button type="button" :disabled="!hasToken" @click="loadBookmarks">북마크</button>
+        <button type="button" :disabled="!hasToken" @click="loadNotifications">
+          알림 {{ unreadCount }}
+        </button>
         <button type="button" class="secondary" :disabled="!hasToken" @click="logout">로그아웃</button>
         <button type="button" class="ghost" :disabled="!hasToken" @click="setToken('')">토큰 삭제</button>
       </div>
@@ -520,6 +634,18 @@ onMounted(() => {
             </small>
             <div class="button-row">
               <a :href="repository.htmlUrl" target="_blank" rel="noreferrer">GitHub</a>
+              <button
+                v-if="bookmarkedRepositoryIds.has(repository.id)"
+                type="button"
+                class="secondary"
+                :disabled="!hasToken"
+                @click="deleteBookmark(repository.id)"
+              >
+                북마크 해제
+              </button>
+              <button v-else type="button" :disabled="!hasToken" @click="createBookmark(repository.id)">
+                북마크
+              </button>
               <button type="button" :disabled="!hasToken" @click="requestAnalysis(repository.id)">
                 분석 요청
               </button>
@@ -529,6 +655,108 @@ onMounted(() => {
             </div>
           </article>
           <p v-if="repositories.length === 0" class="empty-list">조회된 Agent 레포가 없습니다.</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="grid">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>내 북마크</h2>
+          <button type="button" class="ghost" :disabled="!hasToken" @click="loadBookmarks">목록 조회</button>
+        </div>
+        <p class="empty-list">총 {{ bookmarkPage.total }}개 · {{ bookmarkPage.page }} 페이지</p>
+
+        <div class="list">
+          <article v-for="bookmark in bookmarks" :key="bookmark.id" class="list-item">
+            <div class="list-item-head">
+              <strong>{{ bookmark.repository.fullName }}</strong>
+              <span class="badge">{{ bookmark.repository.agentCategory || 'unknown' }}</span>
+            </div>
+            <p>{{ bookmark.repository.readmeSummary || bookmark.repository.description || '요약 없음' }}</p>
+            <small>북마크 {{ bookmark.createdAt }}</small>
+            <div class="button-row">
+              <button type="button" :disabled="!hasToken" @click="selectRepository(bookmark.repository.id)">
+                토론 선택
+              </button>
+              <button type="button" class="secondary" :disabled="!hasToken" @click="deleteBookmark(bookmark.repository.id)">
+                해제
+              </button>
+            </div>
+          </article>
+          <p v-if="bookmarks.length === 0" class="empty-list">북마크한 레포가 없습니다.</p>
+        </div>
+        <div class="button-row">
+          <button type="button" class="ghost" :disabled="bookmarkPage.page <= 1" @click="moveBookmarkPage(-1)">
+            이전
+          </button>
+          <button
+            type="button"
+            class="ghost"
+            :disabled="bookmarkPage.page * bookmarkPage.limit >= bookmarkPage.total"
+            @click="moveBookmarkPage(1)"
+          >
+            다음
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>변경 알림</h2>
+          <button type="button" class="ghost" :disabled="!hasToken" @click="loadUnreadNotifications">
+            미확인만
+          </button>
+        </div>
+        <p class="empty-list">미확인 {{ unreadCount }}개 · 조회 결과 {{ notificationPage.total }}개</p>
+
+        <div class="button-row">
+          <button type="button" :disabled="!hasToken" @click="loadNotifications">전체 알림 조회</button>
+          <button type="button" class="secondary" :disabled="!hasToken || unreadCount === 0" @click="markAllNotificationsAsRead">
+            전체 읽음
+          </button>
+        </div>
+
+        <div class="list">
+          <article v-for="notification in notifications" :key="notification.id" class="list-item">
+            <div class="list-item-head">
+              <strong>{{ notification.repositoryFullName }}</strong>
+              <span class="badge" :class="{ completed: notification.read }">
+                {{ notification.read ? '확인' : '미확인' }}
+              </span>
+            </div>
+            <p>{{ notification.message }}</p>
+            <small>
+              {{ notification.type }} · {{ notification.oldSha || '-' }} → {{ notification.newSha || '-' }} ·
+              {{ notification.createdAt }}
+            </small>
+            <div class="button-row">
+              <button
+                type="button"
+                :disabled="!hasToken || notification.read"
+                @click="markNotificationAsRead(notification.id)"
+              >
+                확인 처리
+              </button>
+              <button type="button" class="ghost" :disabled="!hasToken" @click="selectRepository(notification.repositoryId)">
+                토론 선택
+              </button>
+            </div>
+          </article>
+          <p v-if="notifications.length === 0" class="empty-list">조회된 알림이 없습니다.</p>
+        </div>
+        <div class="button-row">
+          <button type="button" class="ghost" :disabled="notificationPage.page <= 1" @click="moveNotificationPage(-1)">
+            이전
+          </button>
+          <button
+            type="button"
+            class="ghost"
+            :disabled="notificationPage.page * notificationPage.limit >= notificationPage.total"
+            @click="moveNotificationPage(1)"
+          >
+            다음
+          </button>
         </div>
       </section>
     </section>
