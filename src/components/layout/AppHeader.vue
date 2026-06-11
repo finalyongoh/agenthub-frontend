@@ -1,5 +1,5 @@
 <script setup>
-import { Bell, Search, Settings } from '@lucide/vue'
+import { Bell, Moon, Search, Sun } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authApi, clearSession, currentUser, isAuthenticated, notificationApi } from '@/lib/api'
@@ -8,8 +8,10 @@ import BrandMark from './BrandMark.vue'
 const router = useRouter()
 const search = ref('')
 const unreadCount = ref(0)
+const theme = ref(localStorage.getItem('agenthubTheme') || 'dark')
 
 const userInitial = computed(() => currentUser.value?.nickname?.slice(0, 1) || 'A')
+const isLightTheme = computed(() => theme.value === 'light')
 
 async function loadUnreadCount() {
   if (!isAuthenticated.value) return
@@ -38,7 +40,20 @@ function submitSearch() {
   })
 }
 
-onMounted(loadUnreadCount)
+function applyTheme(nextTheme) {
+  theme.value = nextTheme
+  document.documentElement.dataset.theme = nextTheme
+  localStorage.setItem('agenthubTheme', nextTheme)
+}
+
+function toggleTheme() {
+  applyTheme(isLightTheme.value ? 'dark' : 'light')
+}
+
+onMounted(() => {
+  applyTheme(theme.value)
+  loadUnreadCount()
+})
 </script>
 
 <template>
@@ -63,8 +78,9 @@ onMounted(loadUnreadCount)
         <Bell :size="21" />
         <span v-if="unreadCount" class="badge">{{ unreadCount }}</span>
       </RouterLink>
-      <button class="icon-button" type="button" aria-label="Settings">
-        <Settings :size="22" />
+      <button class="icon-button" type="button" :aria-label="isLightTheme ? 'Use dark mode' : 'Use light mode'" @click="toggleTheme">
+        <Moon v-if="isLightTheme" :size="21" />
+        <Sun v-else :size="21" />
       </button>
       <button v-if="isAuthenticated" class="avatar" type="button" @click="logout">
         {{ userInitial }}

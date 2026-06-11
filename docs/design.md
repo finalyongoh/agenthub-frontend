@@ -1,4 +1,4 @@
-/* Home - AgentHub (Minimal) */
+/* Home - AgentHub (Minimal) dark */
 
 /* Auto layout */
 display: flex;
