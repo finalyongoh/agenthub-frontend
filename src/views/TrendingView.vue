@@ -1,16 +1,12 @@
 <script setup>
-import { Bookmark, RefreshCw, SlidersHorizontal, Sparkles } from '@lucide/vue'
+import { CalendarDays, ChevronRight, RefreshCw, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
-import RepositoryCard from '@/components/RepositoryCard.vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { isAuthenticated, repositoryApi } from '@/lib/api'
+import { repositoryApi } from '@/lib/api'
 import { fallbackRepositories } from '@/lib/mockData'
 
 const loading = ref(false)
 const repositories = ref(fallbackRepositories)
-const selectedId = ref('')
-const detail = ref(null)
-const analysisState = ref('')
 const filters = reactive({
   category: '',
   language: '',
@@ -19,10 +15,20 @@ const filters = reactive({
 })
 
 const categories = ['LLM', 'RAG', 'Datasets', 'Agentic Frameworks']
+const popularTopics = ['Agentic Frameworks', 'RAG', 'Local SLMs', 'Benchmarks', 'MCP Tooling']
 
-const selectedRepository = computed(
-  () => repositories.value.find((repository) => repository.id === selectedId.value) || repositories.value[0],
-)
+const featuredRepository = computed(() => repositories.value[0])
+const feedRepositories = computed(() => repositories.value.slice(1))
+
+function formatNumber(value) {
+  if (!value) return '0'
+  if (value >= 1000) return `${(value / 1000).toFixed(value >= 10000 ? 0 : 1)}k`
+  return String(value)
+}
+
+function weeklyVelocity(repository) {
+  return Math.max(120, Math.round((repository.agentScore || 70) * 13))
+}
 
 async function loadRepositories() {
   loading.value = true
@@ -36,44 +42,11 @@ async function loadRepositories() {
       limit: 12,
     })
     repositories.value = data?.items?.length ? data.items : fallbackRepositories
-    selectedId.value = repositories.value[0]?.id || ''
-    await loadDetail()
   } catch {
     repositories.value = fallbackRepositories
-    selectedId.value = repositories.value[0]?.id || ''
-    detail.value = null
   } finally {
     loading.value = false
   }
-}
-
-async function loadDetail() {
-  if (!selectedId.value) return
-
-  try {
-    detail.value = await repositoryApi.detail(selectedId.value)
-  } catch {
-    detail.value = selectedRepository.value
-  }
-}
-
-async function requestAnalysis() {
-  if (!selectedId.value) return
-
-  try {
-    const data = await repositoryApi.analysis(selectedId.value)
-    analysisState.value = data?.status || 'requested'
-    await loadDetail()
-  } catch {
-    analysisState.value = 'unavailable'
-  }
-}
-
-async function bookmark() {
-  if (!selectedId.value || !isAuthenticated.value) return
-  try {
-    await repositoryApi.bookmark(selectedId.value)
-  } catch {}
 }
 
 onMounted(loadRepositories)
@@ -81,12 +54,16 @@ onMounted(loadRepositories)
 
 <template>
   <PublicLayout>
-    <main class="page-shell">
-      <section class="page-hero">
+    <main class="page-shell explore-shell">
+      <section class="explore-hero">
         <div>
-          <p class="section-kicker">Repository intelligence</p>
-          <h1>Trending repositories, ranked with live signals</h1>
+          <p class="section-kicker">Explore</p>
+          <h1>Here's what's popular in AI open source today</h1>
+          <p>
+            Discover rising repositories, topic shifts, and weekly momentum signals from the AgentHub intelligence feed.
+          </p>
         </div>
+
         <div class="filter-bar">
           <div class="filter-title">
             <SlidersHorizontal :size="18" />
@@ -105,71 +82,99 @@ onMounted(loadRepositories)
         </div>
       </section>
 
-      <section class="trend-layout">
-        <div class="trend-list">
+      <section class="explore-layout">
+        <div class="explore-feed">
           <div class="list-toolbar">
-            <strong>Top movers</strong>
+            <strong>Trending repository</strong>
             <button class="mini-button" type="button" @click="loadRepositories">
               <RefreshCw :size="16" />
-              Refresh
+              {{ loading ? 'Refreshing' : 'Refresh' }}
             </button>
           </div>
 
-          <div class="repo-grid stacked">
-            <button
-              v-for="repository in repositories"
+          <RouterLink
+            v-if="featuredRepository"
+            class="featured-trend-card"
+            :to="`/repositories/${featuredRepository.id}`"
+          >
+            <div class="trend-card-label">
+              <TrendingUp :size="18" />
+              Featured today
+            </div>
+            <h2>{{ featuredRepository.owner }} / {{ featuredRepository.name }}</h2>
+            <p>{{ featuredRepository.description }}</p>
+            <div class="trend-meta-row">
+              <span><Star :size="16" /> {{ formatNumber(featuredRepository.stars) }}</span>
+              <span>{{ featuredRepository.language }}</span>
+              <span>{{ featuredRepository.agentCategory }}</span>
+            </div>
+          </RouterLink>
+
+          <article class="topic-card">
+            <div>
+              <p class="trend-card-label">Popular topic</p>
+              <h2>Agent runtime infrastructure</h2>
+              <p>
+                Lightweight orchestration, local retrieval, and protocol adapters are becoming the connective tissue for AI products.
+              </p>
+            </div>
+            <RouterLink class="topic-link" to="/weekly-radar">
+              Read weekly radar
+              <ChevronRight :size="18" />
+            </RouterLink>
+          </article>
+
+          <div class="explore-repo-list">
+            <RouterLink
+              v-for="repository in feedRepositories"
               :key="repository.id"
-              class="repo-pick"
-              :class="{ active: selectedId === repository.id }"
-              type="button"
-              @click="selectedId = repository.id; loadDetail()"
+              class="explore-repo-card"
+              :to="`/repositories/${repository.id}`"
             >
-              <RepositoryCard :repository="repository" compact />
-            </button>
+              <div class="repo-logo">{{ repository.owner?.slice(0, 3) || 'org' }}</div>
+              <div class="explore-repo-body">
+                <div class="explore-repo-title">
+                  <h2>{{ repository.owner }} / {{ repository.name }}</h2>
+                  <span><Star :size="15" /> {{ formatNumber(repository.stars) }}</span>
+                </div>
+                <p>{{ repository.description }}</p>
+                <div class="tag-row">
+                  <span v-if="repository.language" class="tag">{{ repository.language }}</span>
+                  <span v-for="topic in repository.topics?.slice(0, 4)" :key="topic" class="tag">{{ topic }}</span>
+                </div>
+                <div class="explore-repo-footer">
+                  <span><CalendarDays :size="15" /> Updated this week</span>
+                  <span><TrendingUp :size="15" /> +{{ weeklyVelocity(repository) }} this week</span>
+                </div>
+              </div>
+            </RouterLink>
           </div>
         </div>
 
-        <aside class="detail-panel">
-          <div class="detail-top">
-            <div>
-              <p class="detail-eyebrow">{{ detail?.agentCategory || selectedRepository?.agentCategory || 'AI frontier' }}</p>
-              <h2>{{ detail?.fullName || selectedRepository?.fullName }}</h2>
-            </div>
-            <div class="detail-actions">
-              <button class="mini-button accent" type="button" @click="requestAnalysis">
-                <Sparkles :size="16" />
-                Analyze
-              </button>
-              <button class="mini-button" type="button" :disabled="!isAuthenticated" @click="bookmark">
-                <Bookmark :size="16" />
-                Bookmark
+        <aside class="explore-sidebar">
+          <section class="brief-card">
+            <h2>Popular topics</h2>
+            <div class="topic-pill-list">
+              <button
+                v-for="topic in popularTopics"
+                :key="topic"
+                class="tag"
+                type="button"
+                @click="filters.category = topic === 'Local SLMs' || topic === 'Benchmarks' || topic === 'MCP Tooling' ? '' : topic; loadRepositories()"
+              >
+                {{ topic }}
               </button>
             </div>
-          </div>
+          </section>
 
-          <p class="detail-summary">{{ detail?.description || selectedRepository?.description }}</p>
-
-          <div class="metric-row">
-            <div class="metric-card">
-              <span>Stars</span>
-              <strong>{{ detail?.stars || selectedRepository?.stars }}</strong>
-            </div>
-            <div class="metric-card">
-              <span>Forks</span>
-              <strong>{{ detail?.forks || selectedRepository?.forks }}</strong>
-            </div>
-            <div class="metric-card">
-              <span>Agent Score</span>
-              <strong>{{ detail?.agentScore || selectedRepository?.agentScore }}</strong>
-            </div>
-          </div>
-
-          <div class="detail-copy">
-            <h3>README Preview</h3>
-            <p>{{ detail?.readmePreview || detail?.readmeSummary || selectedRepository?.readmeSummary }}</p>
-          </div>
-
-          <p class="analysis-state">Analysis status: {{ analysisState || detail?.analysisStatus || (selectedRepository?.hasAnalysis ? 'ready' : 'not requested') }}</p>
+          <section class="brief-card">
+            <p class="trend-card-label">Collection recommended</p>
+            <h2>Fast-moving agent stacks</h2>
+            <p>
+              A curated watchlist for repositories with unusual star velocity, README movement, and agent-focused topic growth.
+            </p>
+            <RouterLink class="wide-link" to="/weekly-radar">Open collection</RouterLink>
+          </section>
         </aside>
       </section>
     </main>

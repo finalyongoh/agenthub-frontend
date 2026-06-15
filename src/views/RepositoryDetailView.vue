@@ -1,0 +1,135 @@
+<script setup>
+import { ArrowLeft, Bookmark, ExternalLink, GitBranch, Sparkles, Star, TrendingUp } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import PublicLayout from '@/components/layout/PublicLayout.vue'
+import { isAuthenticated, repositoryApi } from '@/lib/api'
+import { fallbackRepositories } from '@/lib/mockData'
+
+const route = useRoute()
+const detail = ref(null)
+const loading = ref(false)
+const analysisState = ref('')
+
+const repositoryId = computed(() => route.params.id)
+const fallbackRepository = computed(() => fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)))
+const repository = computed(() => detail.value || fallbackRepository.value || fallbackRepositories[0])
+
+function formatNumber(value) {
+  if (!value) return '0'
+  return Number(value).toLocaleString()
+}
+
+async function loadDetail() {
+  loading.value = true
+  analysisState.value = ''
+  try {
+    detail.value = await repositoryApi.detail(repositoryId.value)
+  } catch {
+    detail.value = fallbackRepository.value || fallbackRepositories[0]
+  } finally {
+    loading.value = false
+  }
+}
+
+async function requestAnalysis() {
+  if (!repository.value?.id) return
+
+  try {
+    const data = await repositoryApi.analysis(repository.value.id)
+    analysisState.value = data?.status || 'requested'
+    await loadDetail()
+  } catch {
+    analysisState.value = 'unavailable'
+  }
+}
+
+async function bookmark() {
+  if (!repository.value?.id || !isAuthenticated.value) return
+  try {
+    await repositoryApi.bookmark(repository.value.id)
+  } catch {}
+}
+
+watch(repositoryId, loadDetail)
+onMounted(loadDetail)
+</script>
+
+<template>
+  <PublicLayout>
+    <main class="page-shell repository-detail-shell">
+      <RouterLink class="back-link" to="/trending">
+        <ArrowLeft :size="18" />
+        Back to trending
+      </RouterLink>
+
+      <section class="repository-detail-hero">
+        <div>
+          <p class="detail-eyebrow">{{ repository.agentCategory || 'AI frontier' }}</p>
+          <h1>{{ repository.fullName || `${repository.owner}/${repository.name}` }}</h1>
+          <p>{{ repository.description }}</p>
+        </div>
+
+        <div class="detail-actions">
+          <button class="mini-button accent" type="button" @click="requestAnalysis">
+            <Sparkles :size="16" />
+            Analyze
+          </button>
+          <button class="mini-button" type="button" :disabled="!isAuthenticated" @click="bookmark">
+            <Bookmark :size="16" />
+            Bookmark
+          </button>
+          <a class="mini-button" :href="repository.htmlUrl" target="_blank" rel="noreferrer">
+            <ExternalLink :size="16" />
+            GitHub
+          </a>
+        </div>
+      </section>
+
+      <section class="repository-detail-grid">
+        <article class="detail-panel">
+          <h2>Repository signal</h2>
+          <div class="metric-row">
+            <div class="metric-card">
+              <span>Stars</span>
+              <strong><Star :size="18" /> {{ formatNumber(repository.stars) }}</strong>
+            </div>
+            <div class="metric-card">
+              <span>Forks</span>
+              <strong><GitBranch :size="18" /> {{ formatNumber(repository.forks) }}</strong>
+            </div>
+            <div class="metric-card">
+              <span>Agent Score</span>
+              <strong>{{ repository.agentScore || 0 }}</strong>
+            </div>
+          </div>
+
+          <div class="detail-copy">
+            <h3>README Preview</h3>
+            <p>{{ repository.readmePreview || repository.readmeSummary || 'No README summary is available yet.' }}</p>
+          </div>
+
+          <p class="analysis-state">
+            Analysis status:
+            {{ loading ? 'loading' : analysisState || repository.analysisStatus || (repository.hasAnalysis ? 'ready' : 'not requested') }}
+          </p>
+        </article>
+
+        <aside class="detail-panel">
+          <h2><TrendingUp :size="22" /> Momentum profile</h2>
+          <div class="chart-surface compact-chart">
+            <div class="bar" style="height: 44%"></div>
+            <div class="bar" style="height: 62%"></div>
+            <div class="bar" style="height: 58%"></div>
+            <div class="bar" style="height: 82%"></div>
+            <div class="bar" style="height: 94%"></div>
+          </div>
+          <div class="tag-row">
+            <span v-if="repository.language" class="tag">{{ repository.language }}</span>
+            <span v-for="topic in repository.topics" :key="topic" class="tag">{{ topic }}</span>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </PublicLayout>
+</template>

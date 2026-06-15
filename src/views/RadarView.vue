@@ -1,52 +1,6 @@
 <script setup>
-import { BellRing, ChartLine, CheckCheck, Radar } from '@lucide/vue'
-import { onMounted, ref } from 'vue'
+import { ChartLine, Radar, TrendingUp } from '@lucide/vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { isAuthenticated, notificationApi } from '@/lib/api'
-
-const count = ref(0)
-const notifications = ref([])
-
-const fallbackNotifications = [
-  {
-    id: 'note-1',
-    repositoryFullName: 'frontier-labs/agentic-swarm',
-    type: 'sync',
-    message: 'Repository velocity crossed the weekly breakout threshold.',
-    read: false,
-    createdAt: '2026-06-08T07:00:00Z',
-  },
-  {
-    id: 'note-2',
-    repositoryFullName: 'edge-ai/lite-rag',
-    type: 'analysis',
-    message: 'New README summary generated from the latest release branch.',
-    read: true,
-    createdAt: '2026-06-08T03:20:00Z',
-  },
-]
-
-async function loadNotifications() {
-  if (!isAuthenticated.value) {
-    notifications.value = fallbackNotifications
-    count.value = 2
-    return
-  }
-
-  try {
-    const [countData, listData] = await Promise.all([
-      notificationApi.unreadCount(),
-      notificationApi.list({ page: 1, limit: 10 }),
-    ])
-    count.value = countData?.count || 0
-    notifications.value = listData?.items?.length ? listData.items : fallbackNotifications
-  } catch {
-    notifications.value = fallbackNotifications
-    count.value = 2
-  }
-}
-
-onMounted(loadNotifications)
 </script>
 
 <template>
@@ -55,12 +9,12 @@ onMounted(loadNotifications)
       <section class="page-hero compact-hero">
         <div>
           <p class="section-kicker">Signal desk</p>
-          <h1>Radar on sync activity, alerts, and momentum shifts</h1>
+          <h1>Radar for ecosystem trends and repository growth signals</h1>
         </div>
         <div class="hero-stat">
-          <BellRing :size="20" />
-          <strong>{{ count }}</strong>
-          <span>Unread alerts</span>
+          <TrendingUp :size="20" />
+          <strong>7d</strong>
+          <span>Trend window</span>
         </div>
       </section>
 
@@ -97,17 +51,20 @@ onMounted(loadNotifications)
 
       <section class="notification-panel">
         <div class="section-title">
-          <h2><CheckCheck :size="22" /> Recent notifications</h2>
+          <h2>What Radar Measures</h2>
         </div>
-
-        <div class="notification-list">
-          <article v-for="item in notifications" :key="item.id" class="notification-row">
-            <div class="notification-dot" :class="{ unread: !item.read }"></div>
-            <div>
-              <strong>{{ item.repositoryFullName }}</strong>
-              <p>{{ item.message }}</p>
-            </div>
-            <span>{{ item.read ? 'Read' : 'Unread' }}</span>
+        <div class="radar-explain-grid">
+          <article class="metric-card">
+            <span>Growth speed</span>
+            <strong>Stars and forks</strong>
+          </article>
+          <article class="metric-card">
+            <span>Project activity</span>
+            <strong>README and releases</strong>
+          </article>
+          <article class="metric-card">
+            <span>Topic movement</span>
+            <strong>Language and AI tags</strong>
           </article>
         </div>
       </section>

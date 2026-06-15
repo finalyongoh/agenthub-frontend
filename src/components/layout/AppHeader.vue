@@ -64,6 +64,7 @@ onMounted(() => {
       <nav class="primary-nav" aria-label="Primary navigation">
         <RouterLink to="/trending">Trending</RouterLink>
         <RouterLink to="/radar">Radar</RouterLink>
+        <RouterLink to="/weekly-radar">Weekly</RouterLink>
         <RouterLink to="/community">Community</RouterLink>
       </nav>
     </div>
@@ -74,7 +75,7 @@ onMounted(() => {
     </form>
 
     <div class="header-actions">
-      <RouterLink class="icon-button" to="/radar" aria-label="Notifications">
+      <RouterLink class="icon-button" to="/notifications" aria-label="Notifications">
         <Bell :size="21" />
         <span v-if="unreadCount" class="badge">{{ unreadCount }}</span>
       </RouterLink>
