@@ -1,5 +1,5 @@
 <script setup>
-import { CalendarDays, ChevronRight, RefreshCw, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
+import { CalendarDays, ChevronRight, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { repositoryApi } from '@/lib/api'
@@ -55,43 +55,14 @@ onMounted(loadRepositories)
 <template>
   <PublicLayout>
     <main class="page-shell explore-shell">
-      <section class="explore-hero">
-        <div>
-          <p class="section-kicker">Explore</p>
-          <h1>Here's what's popular in AI open source today</h1>
-          <p>
-            Discover rising repositories, topic shifts, and weekly momentum signals from the AgentHub intelligence feed.
-          </p>
-        </div>
-
-        <div class="filter-bar">
-          <div class="filter-title">
-            <SlidersHorizontal :size="18" />
-            <span>Filters</span>
-          </div>
-          <select v-model="filters.category" @change="loadRepositories">
-            <option value="">All categories</option>
-            <option v-for="category in categories" :key="category" :value="category">{{ category }}</option>
-          </select>
-          <select v-model="filters.language" @change="loadRepositories">
-            <option value="">All languages</option>
-            <option value="Python">Python</option>
-            <option value="Rust">Rust</option>
-            <option value="TypeScript">TypeScript</option>
-          </select>
+      <section class="page-toolbar">
+        <div class="section-title">
+          <h2>Explore</h2>
         </div>
       </section>
 
       <section class="explore-layout">
         <div class="explore-feed">
-          <div class="list-toolbar">
-            <strong>Trending repository</strong>
-            <button class="mini-button" type="button" @click="loadRepositories">
-              <RefreshCw :size="16" />
-              {{ loading ? 'Refreshing' : 'Refresh' }}
-            </button>
-          </div>
-
           <RouterLink
             v-if="featuredRepository"
             class="featured-trend-card"
@@ -152,6 +123,23 @@ onMounted(loadRepositories)
         </div>
 
         <aside class="explore-sidebar">
+          <div class="filter-bar compact-filter sidebar-filter">
+            <div class="filter-title">
+              <SlidersHorizontal :size="18" />
+              <span>Filters</span>
+            </div>
+            <select v-model="filters.category" @change="loadRepositories">
+              <option value="">All categories</option>
+              <option v-for="category in categories" :key="category" :value="category">{{ category }}</option>
+            </select>
+            <select v-model="filters.language" @change="loadRepositories">
+              <option value="">All languages</option>
+              <option value="Python">Python</option>
+              <option value="Rust">Rust</option>
+              <option value="TypeScript">TypeScript</option>
+            </select>
+          </div>
+
           <section class="brief-card">
             <h2>Popular topics</h2>
             <div class="topic-pill-list">

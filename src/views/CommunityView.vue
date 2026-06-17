@@ -1,17 +1,15 @@
 <script setup>
-import { MessageSquarePlus, Send } from '@lucide/vue'
-import { onMounted, reactive, ref } from 'vue'
+import { MessageSquarePlus } from '@lucide/vue'
+import { computed, onMounted, ref } from 'vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { communityApi, isAuthenticated } from '@/lib/api'
+import { communityApi } from '@/lib/api'
 import { fallbackPosts } from '@/lib/mockData'
 
 const loading = ref(false)
-const error = ref('')
 const posts = ref(fallbackPosts)
-const form = reactive({
-  title: '',
-  body: '',
-})
+const viewMode = ref('cards')
+
+const isTitleOnly = computed(() => viewMode.value === 'titles')
 
 async function loadPosts() {
   loading.value = true
@@ -25,62 +23,47 @@ async function loadPosts() {
   }
 }
 
-async function submit() {
-  if (!isAuthenticated.value) {
-    error.value = '게시글 작성은 로그인 후 사용할 수 있습니다.'
-    return
-  }
-
-  error.value = ''
-  try {
-    await communityApi.createPost(form)
-    form.title = ''
-    form.body = ''
-    await loadPosts()
-  } catch (err) {
-    error.value = err.message || '게시글 작성에 실패했습니다.'
-  }
-}
-
 onMounted(loadPosts)
 </script>
 
 <template>
   <PublicLayout>
     <main class="page-shell community-shell">
-      <section class="page-hero compact-hero">
-        <div>
-          <p class="section-kicker">Community layer</p>
-          <h1>Operator notes, field reports, and shared experiments</h1>
+      <section class="board-toolbar">
+        <div class="section-title">
+          <h2>Community board</h2>
+          <span class="muted-copy">{{ loading ? 'Refreshing...' : `${posts.length} posts` }}</span>
+        </div>
+
+        <div class="board-actions">
+          <div class="view-toggle" aria-label="Post view mode">
+            <button type="button" :class="{ active: viewMode === 'cards' }" @click="viewMode = 'cards'">Cards</button>
+            <button type="button" :class="{ active: viewMode === 'titles' }" @click="viewMode = 'titles'">Titles</button>
+          </div>
+          <RouterLink class="mini-button accent" to="/community/new">
+            <MessageSquarePlus :size="16" />
+            New post
+          </RouterLink>
         </div>
       </section>
 
-      <section class="community-grid">
-        <form class="community-composer" @submit.prevent="submit">
-          <div class="section-title composer-title">
-            <h2><MessageSquarePlus :size="22" /> Start a discussion</h2>
+      <section class="board-list community-post-list" :class="{ 'title-only': isTitleOnly }">
+        <RouterLink
+          v-for="(post, index) in posts"
+          :key="post.id"
+          class="board-row community-post-card"
+          :to="`/community/${post.id}`"
+        >
+          <span class="board-index">{{ posts.length - index }}</span>
+          <div v-if="!isTitleOnly" class="board-thumbnail community-post-media" aria-hidden="true">
+            {{ post.title?.slice(0, 2).toUpperCase() || 'AH' }}
           </div>
-          <input v-model="form.title" type="text" placeholder="Post title" />
-          <textarea v-model="form.body" placeholder="Share what you're seeing in the ecosystem..." />
-          <p v-if="error" class="form-error">{{ error }}</p>
-          <button class="mini-button accent wide" type="submit">
-            <Send :size="16" />
-            Publish
-          </button>
-        </form>
-
-        <section class="community-feed">
-          <div class="section-title">
-            <h2>Latest posts</h2>
-            <span class="muted-copy">{{ loading ? 'Refreshing...' : `${posts.length} entries` }}</span>
-          </div>
-
-          <article v-for="post in posts" :key="post.id" class="post-card">
+          <div class="community-post-content">
             <strong>{{ post.title }}</strong>
-            <p>{{ post.body }}</p>
-            <span>{{ post.status }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
-          </article>
-        </section>
+            <p v-if="!isTitleOnly">{{ post.body }}</p>
+            <span>General · {{ post.status }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
+          </div>
+        </RouterLink>
       </section>
     </main>
   </PublicLayout>
