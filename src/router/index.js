@@ -1,9 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import CommunityPostDetailView from '../views/CommunityPostDetailView.vue'
 import CommunityView from '../views/CommunityView.vue'
+import CommunityWriteView from '../views/CommunityWriteView.vue'
 import LoginView from '../views/LoginView.vue'
 import NotificationsView from '../views/NotificationsView.vue'
+import RepositoryDiscussionDetailView from '../views/RepositoryDiscussionDetailView.vue'
+import RepositoryDiscussionWriteView from '../views/RepositoryDiscussionWriteView.vue'
 import RadarView from '../views/RadarView.vue'
+import RepositoryDiscussionsView from '../views/RepositoryDiscussionsView.vue'
 import RepositoryDetailView from '../views/RepositoryDetailView.vue'
 import SignupView from '../views/SignupView.vue'
 import TrendingView from '../views/TrendingView.vue'
@@ -18,10 +23,15 @@ const router = createRouter({
     { path: '/signup', name: 'signup', component: SignupView, meta: { guestOnly: true } },
     { path: '/trending', name: 'trending', component: TrendingView },
     { path: '/repositories/:id', name: 'repository-detail', component: RepositoryDetailView },
+    { path: '/repositories/:id/discussions', name: 'repository-discussions', component: RepositoryDiscussionsView },
+    { path: '/repositories/:id/discussions/new', name: 'repository-discussion-write', component: RepositoryDiscussionWriteView },
+    { path: '/repositories/:id/discussions/:discussionId', name: 'repository-discussion-detail', component: RepositoryDiscussionDetailView },
     { path: '/radar', name: 'radar', component: RadarView },
     { path: '/notifications', name: 'notifications', component: NotificationsView },
     { path: '/weekly-radar', name: 'weekly-radar', component: WeeklyRadarView },
     { path: '/community', name: 'community', component: CommunityView },
+    { path: '/community/new', name: 'community-write', component: CommunityWriteView },
+    { path: '/community/:postId', name: 'community-detail', component: CommunityPostDetailView },
     { path: '/about', redirect: '/' },
   ],
 })

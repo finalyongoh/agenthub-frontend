@@ -6,15 +6,9 @@ import PublicLayout from '@/components/layout/PublicLayout.vue'
 <template>
   <PublicLayout>
     <main class="page-shell">
-      <section class="page-hero compact-hero">
-        <div>
-          <p class="section-kicker">Signal desk</p>
-          <h1>Radar for ecosystem trends and repository growth signals</h1>
-        </div>
-        <div class="hero-stat">
-          <TrendingUp :size="20" />
-          <strong>7d</strong>
-          <span>Trend window</span>
+      <section class="page-toolbar">
+        <div class="section-title">
+          <h2><TrendingUp :size="22" /> Radar</h2>
         </div>
       </section>
 

@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowLeft, Bookmark, ExternalLink, GitBranch, Sparkles, Star, TrendingUp } from '@lucide/vue'
+import { ArrowLeft, Bookmark, ExternalLink, GitBranch, MessageSquare, Sparkles, Star, TrendingUp } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
@@ -79,6 +79,10 @@ onMounted(loadDetail)
             <Bookmark :size="16" />
             Bookmark
           </button>
+          <RouterLink class="mini-button" :to="`/repositories/${repositoryId}/discussions`">
+            <MessageSquare :size="16" />
+            Discussions
+          </RouterLink>
           <a class="mini-button" :href="repository.htmlUrl" target="_blank" rel="noreferrer">
             <ExternalLink :size="16" />
             GitHub

@@ -1,5 +1,5 @@
 <script setup>
-import { ChartLine, Flame, GitBranch, Radar, Sparkles, TrendingUp } from '@lucide/vue'
+import { CalendarDays, ChartLine, Flame, GitBranch, Radar, Sparkles, TrendingUp } from '@lucide/vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { fallbackRepositories } from '@/lib/mockData'
 
@@ -27,6 +27,27 @@ const recommendations = [
     body: 'Multimodal agent benchmarks are becoming the proving ground for orchestration quality and tool-use reliability.',
   },
 ]
+
+const previousReports = [
+  {
+    id: '2026-06-07',
+    date: 'June 7, 2026',
+    title: 'Edge RAG stacks move into production',
+    summary: 'Local retrieval projects gained traction as teams optimized latency and deployment cost.',
+  },
+  {
+    id: '2026-05-31',
+    date: 'May 31, 2026',
+    title: 'Agent benchmarks become the new proving ground',
+    summary: 'Evaluation harnesses and multimodal planning benchmarks drew the strongest discussion growth.',
+  },
+  {
+    id: '2026-05-24',
+    date: 'May 24, 2026',
+    title: 'Tool calling libraries consolidate',
+    summary: 'Frameworks that standardize tool schemas and runtime adapters outpaced general chat libraries.',
+  },
+]
 </script>
 
 <template>
@@ -36,14 +57,11 @@ const recommendations = [
         <header class="report-header">
           <div class="report-meta-line">
             <span class="report-badge">Weekly Radar</span>
+            <span>This week's report</span>
             <span>June 14, 2026</span>
           </div>
 
           <h1>Weekly Trends in AI Open Source</h1>
-          <p>
-            AgentHub tracks repository velocity, topic drift, and maintainer activity to surface the open-source AI projects
-            shaping the frontier this week.
-          </p>
 
           <div class="author-meta">
             <div class="author-avatar">AH</div>
@@ -124,6 +142,21 @@ const recommendations = [
             <article v-for="item in recommendations" :key="item.title" class="recommendation-card">
               <strong>{{ item.title }}</strong>
               <p>{{ item.body }}</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="report-section">
+          <div class="report-section-title">
+            <CalendarDays :size="24" />
+            <h2>Previous reports</h2>
+          </div>
+
+          <div class="report-archive-list">
+            <article v-for="report in previousReports" :key="report.id" class="report-archive-card">
+              <span>{{ report.date }}</span>
+              <strong>{{ report.title }}</strong>
+              <p>{{ report.summary }}</p>
             </article>
           </div>
         </section>

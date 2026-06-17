@@ -52,21 +52,14 @@ onMounted(loadNotifications)
 <template>
   <PublicLayout>
     <main class="page-shell">
-      <section class="page-hero compact-hero">
-        <div>
-          <p class="section-kicker">Notifications</p>
-          <h1>Repository alerts and analysis updates</h1>
-        </div>
-        <div class="hero-stat">
-          <BellRing :size="20" />
-          <strong>{{ count }}</strong>
-          <span>Unread alerts</span>
-        </div>
-      </section>
-
       <section class="notification-panel">
         <div class="section-title">
           <h2><CheckCheck :size="22" /> Recent notifications</h2>
+          <span class="hero-stat compact-stat">
+            <BellRing :size="18" />
+            <strong>{{ count }}</strong>
+            <span>Unread</span>
+          </span>
         </div>
 
         <div class="notification-list">

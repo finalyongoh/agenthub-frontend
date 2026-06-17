@@ -134,6 +134,18 @@ export const communityApi = {
   },
 }
 
+export const discussionApi = {
+  list(repositoryId) {
+    return apiRequest(`/api/repositories/${repositoryId}/discussions`)
+  },
+  create(repositoryId, payload) {
+    return apiRequest(`/api/repositories/${repositoryId}/discussions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+}
+
 export const notificationApi = {
   unreadCount() {
     return apiRequest('/api/notifications/unread-count')
