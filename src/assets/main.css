@@ -513,6 +513,21 @@ kbd {
   color: var(--text);
 }
 
+:root[data-theme='light'] .view-toggle {
+  border-color: #cfd8e3;
+  background: #edf3f8;
+}
+
+:root[data-theme='light'] .view-toggle button {
+  color: #526174;
+}
+
+:root[data-theme='light'] .view-toggle button.active {
+  background: #ffffff;
+  color: #172033;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
 .radar-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: 24px;
@@ -1115,6 +1130,10 @@ kbd {
   background: rgba(21, 27, 45, 0.66);
 }
 
+:root[data-theme='light'] .board-row:hover {
+  background: #eaf2f8;
+}
+
 .community-post-list.title-only .board-row,
 .community-post-list.title-only .community-post-card {
   grid-template-columns: 64px minmax(0, 1fr);
@@ -1139,6 +1158,13 @@ kbd {
   color: var(--accent);
   font-size: 1rem;
   font-weight: 800;
+}
+
+:root[data-theme='light'] .community-post-media,
+:root[data-theme='light'] .board-thumbnail {
+  border-color: #cfd8e3;
+  background: #e8f3fb;
+  color: #1b78b0;
 }
 
 .community-post-content {
@@ -1177,7 +1203,7 @@ kbd {
 }
 
 :root[data-theme='light'] .community-post-content span {
-  color: #007bb9;
+  color: #246f9d;
 }
 
 .write-shell {
@@ -1839,6 +1865,50 @@ kbd {
 .explore-repo-list {
   display: grid;
   gap: 18px;
+}
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 0 0;
+}
+
+.pagination-bar span {
+  min-width: 64px;
+  color: var(--text-soft);
+  font-weight: 700;
+  text-align: center;
+}
+
+.pagination-bar .mini-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.empty-state {
+  display: grid;
+  gap: 12px;
+  min-height: 220px;
+  place-content: center;
+  padding: 32px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.empty-state h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.35rem;
+}
+
+.empty-state p {
+  max-width: 520px;
+  margin: 0;
+  line-height: 1.65;
 }
 
 .explore-repo-card {

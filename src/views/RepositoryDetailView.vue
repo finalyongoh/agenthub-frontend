@@ -14,10 +14,43 @@ const analysisState = ref('')
 const repositoryId = computed(() => route.params.id)
 const fallbackRepository = computed(() => fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)))
 const repository = computed(() => detail.value || fallbackRepository.value || fallbackRepositories[0])
+const readmePreviewParagraphs = computed(() => {
+  const source = repository.value?.readmeSummary || repository.value?.readmePreview || ''
+  return formatReadmePreview(source)
+})
 
 function formatNumber(value) {
   if (!value) return '0'
   return Number(value).toLocaleString()
+}
+
+function formatReadmePreview(source) {
+  if (!source) return []
+
+  const withoutCodeBlocks = String(source).replace(/```[\s\S]*?```/g, ' ')
+  const cleanedLines = withoutCodeBlocks
+    .replace(/!\[[^\]]*]\([^)]+\)/g, ' ')
+    .replace(/\[([^\]]+)]\([^)]+\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .split(/\n+/)
+    .map((line) =>
+      line
+        .replace(/^#{1,6}\s*/, '')
+        .replace(/^\s*[-*+]\s+/, '')
+        .replace(/\*\*|__|~~|>|<\/?[^>]+>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter((line) => line && !/^\|?[\s:-]+\|?$/.test(line))
+
+  const paragraphs = []
+  for (const line of cleanedLines) {
+    if (paragraphs.join(' ').length > 900 || paragraphs.length >= 4) break
+    paragraphs.push(line)
+  }
+
+  return paragraphs
 }
 
 async function loadDetail() {
@@ -110,7 +143,10 @@ onMounted(loadDetail)
 
           <div class="detail-copy">
             <h3>README Preview</h3>
-            <p>{{ repository.readmePreview || repository.readmeSummary || 'No README summary is available yet.' }}</p>
+            <template v-if="readmePreviewParagraphs.length">
+              <p v-for="paragraph in readmePreviewParagraphs" :key="paragraph">{{ paragraph }}</p>
+            </template>
+            <p v-else>No README summary is available yet.</p>
           </div>
 
           <p class="analysis-state">

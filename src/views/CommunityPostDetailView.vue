@@ -3,7 +3,7 @@ import { ArrowLeft, Send, ThumbsUp } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { communityApi, currentUser, isAuthenticated } from '@/lib/api'
+import { communityApi, isAuthenticated } from '@/lib/api'
 import { fallbackPosts } from '@/lib/mockData'
 
 const route = useRoute()
@@ -41,36 +41,54 @@ async function loadPosts() {
   }
 }
 
-function seedComments() {
-  comments.value = [
-    {
-      id: 'community-comment-1',
-      author: 'signal.dev',
-      body: 'This lines up with what we are seeing too. Smaller retrieval layers are much easier to ship with agent workflows.',
-      createdAt: '2026-06-09T08:15:00Z',
-    },
-    {
-      id: 'community-comment-2',
-      author: 'open-runner',
-      body: 'Would be interesting to compare local indexes against hosted vector databases for cold-start latency.',
-      createdAt: '2026-06-09T11:40:00Z',
-    },
-  ]
-}
-
 async function loadPage() {
   await loadPosts()
-  seedComments()
-  liked.value = false
-  likeCount.value = 0
+  await Promise.all([loadComments(), loadLike()])
 }
 
-function toggleLike() {
-  liked.value = !liked.value
-  likeCount.value += liked.value ? 1 : -1
+async function loadComments() {
+  try {
+    const data = await communityApi.listComments(postId.value)
+    comments.value = Array.isArray(data) ? data : []
+  } catch {
+    comments.value = []
+  }
 }
 
-function submitComment() {
+async function loadLike() {
+  if (!isAuthenticated.value) {
+    liked.value = false
+    likeCount.value = 0
+    return
+  }
+
+  try {
+    const data = await communityApi.like(postId.value)
+    liked.value = Boolean(data?.liked)
+    likeCount.value = Number(data?.likeCount || 0)
+  } catch {
+    liked.value = false
+    likeCount.value = 0
+  }
+}
+
+async function toggleLike() {
+  if (!isAuthenticated.value) {
+    error.value = '로그인 후 좋아요를 사용할 수 있습니다.'
+    return
+  }
+
+  try {
+    const data = await communityApi.toggleLike(postId.value)
+    liked.value = Boolean(data?.liked)
+    likeCount.value = Number(data?.likeCount || 0)
+    error.value = ''
+  } catch (err) {
+    error.value = err.message || '좋아요 처리에 실패했습니다.'
+  }
+}
+
+async function submitComment() {
   if (!isAuthenticated.value) {
     error.value = '로그인 후 댓글을 작성할 수 있습니다.'
     return
@@ -81,17 +99,14 @@ function submitComment() {
     return
   }
 
-  comments.value = [
-    ...comments.value,
-    {
-      id: `community-comment-${Date.now()}`,
-      author: currentUser.value?.name || currentUser.value?.email || 'You',
-      body: form.body.trim(),
-      createdAt: new Date().toISOString(),
-    },
-  ]
-  form.body = ''
-  error.value = ''
+  try {
+    const comment = await communityApi.createComment(postId.value, { body: form.body.trim() })
+    comments.value = [...comments.value, comment]
+    form.body = ''
+    error.value = ''
+  } catch (err) {
+    error.value = err.message || '댓글 작성에 실패했습니다.'
+  }
 }
 
 watch(postId, loadPage)

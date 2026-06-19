@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 
 const TOKEN_KEY = 'agenthubToken'
 const USER_KEY = 'agenthubUser'
+const API_BASE_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE_URL || '')
 
 export const token = ref(localStorage.getItem(TOKEN_KEY) || '')
 export const currentUser = ref(readStoredUser())
@@ -20,6 +21,30 @@ function safeParseJson(text) {
     return JSON.parse(text)
   } catch {
     return text
+  }
+}
+
+function apiUrl(path) {
+  if (/^https?:\/\//.test(path)) {
+    return path
+  }
+
+  return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+}
+
+function errorMessage(data, fallback) {
+  const message = data?.message || data?.error || fallback
+  if (typeof message === 'string') {
+    return message
+  }
+  if (message == null) {
+    return fallback
+  }
+
+  try {
+    return JSON.stringify(message)
+  } catch {
+    return fallback
   }
 }
 
@@ -52,7 +77,7 @@ export async function apiRequest(path, options = {}) {
     headers.Authorization = `Bearer ${token.value}`
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...options,
     headers,
   })
@@ -60,8 +85,7 @@ export async function apiRequest(path, options = {}) {
   const data = text ? safeParseJson(text) : null
 
   if (!res.ok) {
-    const message = data?.message || data?.error || `HTTP ${res.status}`
-    throw new Error(message)
+    throw new Error(errorMessage(data, `HTTP ${res.status}`))
   }
 
   return data
@@ -87,6 +111,9 @@ export const authApi = {
     return apiRequest('/api/auth/logout', {
       method: 'POST',
     })
+  },
+  startOAuth(provider) {
+    window.location.href = `${API_BASE_URL}/oauth2/authorization/${provider}`
   },
 }
 
@@ -132,6 +159,23 @@ export const communityApi = {
       body: JSON.stringify(payload),
     })
   },
+  listComments(postId) {
+    return apiRequest(`/api/posts/${postId}/comments`)
+  },
+  createComment(postId, payload) {
+    return apiRequest(`/api/posts/${postId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+  like(postId) {
+    return apiRequest(`/api/posts/${postId}/like`)
+  },
+  toggleLike(postId) {
+    return apiRequest(`/api/posts/${postId}/like`, {
+      method: 'POST',
+    })
+  },
 }
 
 export const discussionApi = {
@@ -142,6 +186,23 @@ export const discussionApi = {
     return apiRequest(`/api/repositories/${repositoryId}/discussions`, {
       method: 'POST',
       body: JSON.stringify(payload),
+    })
+  },
+  listComments(repositoryId, discussionId) {
+    return apiRequest(`/api/repositories/${repositoryId}/discussions/${discussionId}/comments`)
+  },
+  createComment(repositoryId, discussionId, payload) {
+    return apiRequest(`/api/repositories/${repositoryId}/discussions/${discussionId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+  like(repositoryId, discussionId) {
+    return apiRequest(`/api/repositories/${repositoryId}/discussions/${discussionId}/like`)
+  },
+  toggleLike(repositoryId, discussionId) {
+    return apiRequest(`/api/repositories/${repositoryId}/discussions/${discussionId}/like`, {
+      method: 'POST',
     })
   },
 }
