@@ -27,6 +27,10 @@ async function submit() {
     loading.value = false
   }
 }
+
+function startOAuth(provider) {
+  authApi.startOAuth(provider)
+}
 </script>
 
 <template>
@@ -37,11 +41,11 @@ async function submit() {
     </section>
 
     <form class="auth-card login-card" @submit.prevent="submit">
-      <button class="oauth-button" type="button">
+      <button class="oauth-button" type="button" @click="startOAuth('github')">
         <GitBranch :size="24" />
         Continue with GitHub
       </button>
-      <button class="oauth-button" type="button">
+      <button class="oauth-button" type="button" @click="startOAuth('google')">
         <span class="google-mark">G</span>
         Continue with Google
       </button>

@@ -3,7 +3,7 @@ import { ArrowLeft, Send, ThumbsUp } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { currentUser, discussionApi, isAuthenticated, repositoryApi } from '@/lib/api'
+import { discussionApi, isAuthenticated, repositoryApi } from '@/lib/api'
 import { fallbackRepositories } from '@/lib/mockData'
 
 const route = useRoute()
@@ -56,23 +56,6 @@ function avatarLabel(name) {
   return (name || 'AH').slice(0, 2).toUpperCase()
 }
 
-function seedComments() {
-  comments.value = [
-    {
-      id: 'comment-1',
-      author: 'min.dev',
-      body: 'We use a small Redis-backed summary store for short-term routing and keep long-term memory in vector search.',
-      createdAt: '2026-06-13T10:20:00Z',
-    },
-    {
-      id: 'comment-2',
-      author: 'agent-lab',
-      body: 'The latest adapter branch made it easier to swap memory providers without changing the agent runtime.',
-      createdAt: '2026-06-14T08:45:00Z',
-    },
-  ]
-}
-
 async function loadRepository() {
   try {
     repositoryDetail.value = await repositoryApi.detail(repositoryId.value)
@@ -93,19 +76,54 @@ async function loadDiscussions() {
   }
 }
 
+async function loadComments() {
+  try {
+    const data = await discussionApi.listComments(repositoryId.value, discussionId.value)
+    comments.value = Array.isArray(data) ? data : []
+  } catch {
+    comments.value = []
+  }
+}
+
+async function loadLike() {
+  if (!isAuthenticated.value) {
+    liked.value = false
+    likeCount.value = 0
+    return
+  }
+
+  try {
+    const data = await discussionApi.like(repositoryId.value, discussionId.value)
+    liked.value = Boolean(data?.liked)
+    likeCount.value = Number(data?.likeCount || 0)
+  } catch {
+    liked.value = false
+    likeCount.value = 0
+  }
+}
+
 async function loadPage() {
   await Promise.all([loadRepository(), loadDiscussions()])
-  seedComments()
-  liked.value = false
-  likeCount.value = 0
+  await Promise.all([loadComments(), loadLike()])
 }
 
-function toggleLike() {
-  liked.value = !liked.value
-  likeCount.value += liked.value ? 1 : -1
+async function toggleLike() {
+  if (!isAuthenticated.value) {
+    error.value = '로그인 후 좋아요를 사용할 수 있습니다.'
+    return
+  }
+
+  try {
+    const data = await discussionApi.toggleLike(repositoryId.value, discussionId.value)
+    liked.value = Boolean(data?.liked)
+    likeCount.value = Number(data?.likeCount || 0)
+    error.value = ''
+  } catch (err) {
+    error.value = err.message || '좋아요 처리에 실패했습니다.'
+  }
 }
 
-function submitComment() {
+async function submitComment() {
   if (!isAuthenticated.value) {
     error.value = '로그인 후 댓글을 작성할 수 있습니다.'
     return
@@ -116,17 +134,14 @@ function submitComment() {
     return
   }
 
-  comments.value = [
-    ...comments.value,
-    {
-      id: `comment-${Date.now()}`,
-      author: currentUser.value?.name || currentUser.value?.email || 'You',
-      body: form.body.trim(),
-      createdAt: new Date().toISOString(),
-    },
-  ]
-  form.body = ''
-  error.value = ''
+  try {
+    const comment = await discussionApi.createComment(repositoryId.value, discussionId.value, { body: form.body.trim() })
+    comments.value = [...comments.value, comment]
+    form.body = ''
+    error.value = ''
+  } catch (err) {
+    error.value = err.message || '댓글 작성에 실패했습니다.'
+  }
 }
 
 watch([repositoryId, discussionId], loadPage)

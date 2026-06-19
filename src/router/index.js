@@ -5,6 +5,7 @@ import CommunityView from '../views/CommunityView.vue'
 import CommunityWriteView from '../views/CommunityWriteView.vue'
 import LoginView from '../views/LoginView.vue'
 import NotificationsView from '../views/NotificationsView.vue'
+import OAuthCallbackView from '../views/OAuthCallbackView.vue'
 import RepositoryDiscussionDetailView from '../views/RepositoryDiscussionDetailView.vue'
 import RepositoryDiscussionWriteView from '../views/RepositoryDiscussionWriteView.vue'
 import RadarView from '../views/RadarView.vue'
@@ -21,6 +22,7 @@ const router = createRouter({
     { path: '/', name: 'home', component: HomeView },
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
     { path: '/signup', name: 'signup', component: SignupView, meta: { guestOnly: true } },
+    { path: '/oauth/callback', name: 'oauth-callback', component: OAuthCallbackView },
     { path: '/trending', name: 'trending', component: TrendingView },
     { path: '/repositories/:id', name: 'repository-detail', component: RepositoryDetailView },
     { path: '/repositories/:id/discussions', name: 'repository-discussions', component: RepositoryDiscussionsView },

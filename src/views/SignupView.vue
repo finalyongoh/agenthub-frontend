@@ -35,6 +35,10 @@ async function submit() {
     loading.value = false
   }
 }
+
+function startOAuth(provider) {
+  authApi.startOAuth(provider)
+}
 </script>
 
 <template>
@@ -80,11 +84,11 @@ async function submit() {
       <div class="divider"><span>OR CONTINUE WITH</span></div>
 
       <div class="oauth-grid">
-        <button class="oauth-button compact" type="button">
+        <button class="oauth-button compact" type="button" @click="startOAuth('google')">
           <span class="google-mark">G</span>
           GOOGLE
         </button>
-        <button class="oauth-button compact" type="button">
+        <button class="oauth-button compact" type="button" @click="startOAuth('github')">
           <GitBranch :size="18" />
           GITHUB
         </button>

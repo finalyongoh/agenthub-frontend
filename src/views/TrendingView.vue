@@ -3,10 +3,13 @@ import { CalendarDays, ChevronRight, SlidersHorizontal, Star, TrendingUp } from 
 import { computed, onMounted, reactive, ref } from 'vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { repositoryApi } from '@/lib/api'
-import { fallbackRepositories } from '@/lib/mockData'
 
 const loading = ref(false)
-const repositories = ref(fallbackRepositories)
+const repositories = ref([])
+const totalRepositories = ref(0)
+const currentPage = ref(1)
+const pageSize = ref(15)
+const apiError = ref('')
 const filters = reactive({
   category: '',
   language: '',
@@ -14,11 +17,23 @@ const filters = reactive({
   order: 'desc',
 })
 
-const categories = ['LLM', 'RAG', 'Datasets', 'Agentic Frameworks']
-const popularTopics = ['Agentic Frameworks', 'RAG', 'Local SLMs', 'Benchmarks', 'MCP Tooling']
+const categories = [
+  { label: 'MCP', value: 'mcp' },
+  { label: 'Multi-agent', value: 'multi-agent' },
+  { label: 'Coding agent', value: 'coding-agent' },
+  { label: 'Browser agent', value: 'browser-agent' },
+  { label: 'RAG agent', value: 'rag-agent' },
+  { label: 'Tool use', value: 'tool-use' },
+  { label: 'Agent framework', value: 'agent-framework' },
+  { label: 'Workflow agent', value: 'workflow-agent' },
+]
+const popularTopics = categories.slice(0, 6)
 
 const featuredRepository = computed(() => repositories.value[0])
 const feedRepositories = computed(() => repositories.value.slice(1))
+const totalPages = computed(() => Math.max(1, Math.ceil(totalRepositories.value / pageSize.value)))
+const canGoPrevious = computed(() => currentPage.value > 1 && !loading.value)
+const canGoNext = computed(() => currentPage.value < totalPages.value && !loading.value)
 
 function formatNumber(value) {
   if (!value) return '0'
@@ -30,23 +45,68 @@ function weeklyVelocity(repository) {
   return Math.max(120, Math.round((repository.agentScore || 70) * 13))
 }
 
-async function loadRepositories() {
+function normalizeRepository(repository) {
+  const [ownerFromFullName, nameFromFullName] = String(repository.fullName || '').split('/')
+  const topics = Array.isArray(repository.topics)
+    ? repository.topics
+    : String(repository.topics || '')
+      .split(',')
+      .map((topic) => topic.trim())
+      .filter(Boolean)
+
+  return {
+    ...repository,
+    id: repository.id,
+    owner: repository.owner || ownerFromFullName || 'unknown',
+    name: repository.name || nameFromFullName || repository.fullName || 'repository',
+    fullName: repository.fullName || `${repository.owner || ownerFromFullName}/${repository.name || nameFromFullName}`,
+    description: repository.description || repository.readmeSummary || 'No repository description yet.',
+    language: repository.language || '',
+    topics,
+    stars: Number(repository.stars || 0),
+    forks: Number(repository.forks || 0),
+    agentScore: Number(repository.agentScore || 0),
+    agentCategory: repository.agentCategory || 'unknown-agent',
+  }
+}
+
+function categoryLabel(value) {
+  return categories.find((category) => category.value === value)?.label || value || 'AI repository'
+}
+
+async function loadRepositories(page = currentPage.value) {
   loading.value = true
+  apiError.value = ''
   try {
     const data = await repositoryApi.list({
       category: filters.category,
       language: filters.language,
       sort: filters.sort,
       order: filters.order,
-      page: 1,
-      limit: 12,
+      page,
+      limit: pageSize.value,
     })
-    repositories.value = data?.items?.length ? data.items : fallbackRepositories
-  } catch {
-    repositories.value = fallbackRepositories
+    repositories.value = Array.isArray(data?.items) ? data.items.map(normalizeRepository) : []
+    totalRepositories.value = Number(data?.total || repositories.value.length)
+    currentPage.value = Number(data?.page || page)
+    pageSize.value = Number(data?.limit || pageSize.value)
+  } catch (error) {
+    apiError.value = error?.message || '레포지토리를 불러오지 못했습니다.'
+    repositories.value = []
+    totalRepositories.value = 0
   } finally {
     loading.value = false
   }
+}
+
+function resetAndLoad() {
+  currentPage.value = 1
+  loadRepositories(1)
+}
+
+function goToPage(page) {
+  if (page < 1 || page > totalPages.value || loading.value) return
+  loadRepositories(page)
 }
 
 onMounted(loadRepositories)
@@ -77,9 +137,15 @@ onMounted(loadRepositories)
             <div class="trend-meta-row">
               <span><Star :size="16" /> {{ formatNumber(featuredRepository.stars) }}</span>
               <span>{{ featuredRepository.language }}</span>
-              <span>{{ featuredRepository.agentCategory }}</span>
+              <span>{{ categoryLabel(featuredRepository.agentCategory) }}</span>
             </div>
           </RouterLink>
+          <article v-else class="empty-state">
+            <h2>{{ loading ? 'Collecting repositories...' : '수집된 레포가 아직 없습니다' }}</h2>
+            <p>
+              Spring Batch 수집이 완료되면 이 영역에 `/api/repositories` 응답으로 받은 레포가 표시됩니다.
+            </p>
+          </article>
 
           <article class="topic-card">
             <div>
@@ -120,6 +186,16 @@ onMounted(loadRepositories)
               </div>
             </RouterLink>
           </div>
+
+          <nav v-if="totalRepositories > pageSize" class="pagination-bar" aria-label="Repository pages">
+            <button class="mini-button" type="button" :disabled="!canGoPrevious" @click="goToPage(currentPage - 1)">
+              Previous
+            </button>
+            <span>{{ currentPage }} / {{ totalPages }}</span>
+            <button class="mini-button" type="button" :disabled="!canGoNext" @click="goToPage(currentPage + 1)">
+              Next
+            </button>
+          </nav>
         </div>
 
         <aside class="explore-sidebar">
@@ -128,11 +204,11 @@ onMounted(loadRepositories)
               <SlidersHorizontal :size="18" />
               <span>Filters</span>
             </div>
-            <select v-model="filters.category" @change="loadRepositories">
+            <select v-model="filters.category" @change="resetAndLoad">
               <option value="">All categories</option>
-              <option v-for="category in categories" :key="category" :value="category">{{ category }}</option>
+              <option v-for="category in categories" :key="category.value" :value="category.value">{{ category.label }}</option>
             </select>
-            <select v-model="filters.language" @change="loadRepositories">
+            <select v-model="filters.language" @change="resetAndLoad">
               <option value="">All languages</option>
               <option value="Python">Python</option>
               <option value="Rust">Rust</option>
@@ -145,21 +221,21 @@ onMounted(loadRepositories)
             <div class="topic-pill-list">
               <button
                 v-for="topic in popularTopics"
-                :key="topic"
+                :key="topic.value"
                 class="tag"
                 type="button"
-                @click="filters.category = topic === 'Local SLMs' || topic === 'Benchmarks' || topic === 'MCP Tooling' ? '' : topic; loadRepositories()"
+                @click="filters.category = topic.value; resetAndLoad()"
               >
-                {{ topic }}
+                {{ topic.label }}
               </button>
             </div>
           </section>
 
           <section class="brief-card">
-            <p class="trend-card-label">Collection recommended</p>
-            <h2>Fast-moving agent stacks</h2>
+            <p class="trend-card-label">Batch collection</p>
+            <h2>{{ loading ? 'Syncing repositories' : `${formatNumber(totalRepositories)} collected repos` }}</h2>
             <p>
-              A curated watchlist for repositories with unusual star velocity, README movement, and agent-focused topic growth.
+              {{ apiError || 'Daily Spring Batch results are loaded directly from the repository API.' }}
             </p>
             <RouterLink class="wide-link" to="/weekly-radar">Open collection</RouterLink>
           </section>
