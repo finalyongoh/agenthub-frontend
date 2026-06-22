@@ -102,7 +102,7 @@ onMounted(loadRepositories)
           </article>
 
           <article class="brief-card">
-            <h2><Radar :size="22" /> Radar Preview</h2>
+            <h2><Radar :size="22" /> Weekly Preview</h2>
             <div class="radar-item">
               <strong>Meta Llama 3.1 tooling</strong>
               <span>Community fine-tuning scripts emerging rapidly.</span>
@@ -111,7 +111,7 @@ onMounted(loadRepositories)
               <strong>Ollama v0.2 Release</strong>
               <span>Spike in ecosystem plugins following concurrency update.</span>
             </div>
-            <RouterLink class="wide-link" to="/radar">View Full Radar</RouterLink>
+            <RouterLink class="wide-link" to="/weekly-radar">Read Weekly Report</RouterLink>
           </article>
         </aside>
       </section>

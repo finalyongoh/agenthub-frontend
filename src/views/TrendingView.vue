@@ -2,7 +2,7 @@
 import { CalendarDays, ChevronRight, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { repositoryApi } from '@/lib/api'
+import { isAuthenticated, repositoryApi } from '@/lib/api'
 
 const loading = ref(false)
 const repositories = ref([])
@@ -109,7 +109,11 @@ function goToPage(page) {
   loadRepositories(page)
 }
 
-onMounted(loadRepositories)
+onMounted(() => {
+  if (isAuthenticated.value) {
+    loadRepositories()
+  }
+})
 </script>
 
 <template>
@@ -121,7 +125,13 @@ onMounted(loadRepositories)
         </div>
       </section>
 
-      <section class="explore-layout">
+      <section v-if="!isAuthenticated" class="login-required-state">
+        <h1>로그인이 필요합니다</h1>
+        <p>Trending 저장소와 분석 정보를 확인하려면 로그인해주세요.</p>
+        <RouterLink class="mini-button accent" to="/login">Sign in</RouterLink>
+      </section>
+
+      <section v-else class="explore-layout">
         <div class="explore-feed">
           <RouterLink
             v-if="featuredRepository"

@@ -1,11 +1,11 @@
 <script setup>
-import { Network } from '@lucide/vue'
+import agentHubIcon from '@/assets/agenthub-icon.png'
 </script>
 
 <template>
   <RouterLink class="brand" to="/">
     <span class="brand-icon">
-      <Network :size="24" />
+      <img :src="agentHubIcon" alt="" />
     </span>
     <span>AgentHub</span>
   </RouterLink>

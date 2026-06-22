@@ -10,6 +10,9 @@ const route = useRoute()
 const detail = ref(null)
 const loading = ref(false)
 const analysisState = ref('')
+const bookmarked = ref(false)
+const bookmarkLoading = ref(false)
+const bookmarkError = ref('')
 
 const repositoryId = computed(() => route.params.id)
 const fallbackRepository = computed(() => fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)))
@@ -63,6 +66,21 @@ async function loadDetail() {
   } finally {
     loading.value = false
   }
+
+  await loadBookmarkStatus()
+}
+
+async function loadBookmarkStatus() {
+  bookmarked.value = false
+  bookmarkError.value = ''
+  if (!isAuthenticated.value || !repository.value?.id) return
+
+  try {
+    const data = await repositoryApi.bookmarkStatus(repository.value.id)
+    bookmarked.value = Boolean(data?.bookmarked)
+  } catch (requestError) {
+    bookmarkError.value = requestError.message || 'Could not load bookmark status.'
+  }
 }
 
 async function requestAnalysis() {
@@ -77,14 +95,31 @@ async function requestAnalysis() {
   }
 }
 
-async function bookmark() {
+async function toggleBookmark() {
   if (!repository.value?.id || !isAuthenticated.value) return
+
+  bookmarkLoading.value = true
+  bookmarkError.value = ''
   try {
-    await repositoryApi.bookmark(repository.value.id)
-  } catch {}
+    if (bookmarked.value) {
+      await repositoryApi.removeBookmark(repository.value.id)
+      bookmarked.value = false
+    } else {
+      await repositoryApi.bookmark(repository.value.id)
+      bookmarked.value = true
+    }
+  } catch (requestError) {
+    bookmarkError.value = requestError.message || 'Could not update this bookmark.'
+  } finally {
+    bookmarkLoading.value = false
+  }
 }
 
-watch(repositoryId, loadDetail)
+watch(repositoryId, () => {
+  bookmarked.value = false
+  bookmarkError.value = ''
+  loadDetail()
+})
 onMounted(loadDetail)
 </script>
 
@@ -108,9 +143,16 @@ onMounted(loadDetail)
             <Sparkles :size="16" />
             Analyze
           </button>
-          <button class="mini-button" type="button" :disabled="!isAuthenticated" @click="bookmark">
-            <Bookmark :size="16" />
-            Bookmark
+          <button
+            class="mini-button bookmark-button"
+            :class="{ active: bookmarked }"
+            type="button"
+            :disabled="!isAuthenticated || bookmarkLoading"
+            :title="isAuthenticated ? '' : 'Sign in to bookmark repositories'"
+            @click="toggleBookmark"
+          >
+            <Bookmark :size="16" :fill="bookmarked ? 'currentColor' : 'none'" />
+            {{ bookmarkLoading ? 'Saving...' : bookmarked ? 'Saved' : 'Bookmark' }}
           </button>
           <RouterLink class="mini-button" :to="`/repositories/${repositoryId}/discussions`">
             <MessageSquare :size="16" />
@@ -122,6 +164,8 @@ onMounted(loadDetail)
           </a>
         </div>
       </section>
+
+      <p v-if="bookmarkError" class="inline-error" role="alert">{{ bookmarkError }}</p>
 
       <section class="repository-detail-grid">
         <article class="detail-panel">

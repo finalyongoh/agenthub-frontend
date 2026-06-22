@@ -1,6 +1,6 @@
 <script setup>
-import { Bell, Moon, Search, Sun } from '@lucide/vue'
-import { computed, onMounted, ref } from 'vue'
+import { Bell, LogOut, Moon, Search, Sun } from '@lucide/vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authApi, clearSession, currentUser, isAuthenticated, notificationApi } from '@/lib/api'
 import BrandMark from './BrandMark.vue'
@@ -53,6 +53,11 @@ function toggleTheme() {
 onMounted(() => {
   applyTheme(theme.value)
   loadUnreadCount()
+  window.addEventListener('agenthub:notifications-updated', loadUnreadCount)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('agenthub:notifications-updated', loadUnreadCount)
 })
 </script>
 
@@ -63,8 +68,8 @@ onMounted(() => {
 
       <nav class="primary-nav" aria-label="Primary navigation">
         <RouterLink to="/trending">Trending</RouterLink>
-        <RouterLink to="/radar">Radar</RouterLink>
         <RouterLink to="/weekly-radar">Weekly</RouterLink>
+        <RouterLink to="/watchlist">Watchlist</RouterLink>
         <RouterLink to="/community">Community</RouterLink>
       </nav>
     </div>
@@ -83,9 +88,15 @@ onMounted(() => {
         <Moon v-if="isLightTheme" :size="21" />
         <Sun v-else :size="21" />
       </button>
-      <button v-if="isAuthenticated" class="avatar" type="button" @click="logout">
-        {{ userInitial }}
-      </button>
+      <template v-if="isAuthenticated">
+        <span class="avatar" :title="currentUser?.nickname || currentUser?.email || 'User'">
+          {{ userInitial }}
+        </span>
+        <button class="nav-cta logout-button" type="button" @click="logout">
+          <LogOut :size="16" />
+          Log out
+        </button>
+      </template>
       <RouterLink v-else class="nav-cta" to="/login">Sign in</RouterLink>
     </div>
   </header>

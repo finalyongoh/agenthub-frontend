@@ -1,7 +1,8 @@
 <script setup>
-import { GitBranch } from '@lucide/vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import githubIcon from '@/assets/github-icon.png'
+import googleIcon from '@/assets/google-icon.png'
 import AuthLayout from '@/components/layout/AuthLayout.vue'
 import { authApi, saveSession } from '@/lib/api'
 
@@ -42,11 +43,11 @@ function startOAuth(provider) {
 
     <form class="auth-card login-card" @submit.prevent="submit">
       <button class="oauth-button" type="button" @click="startOAuth('github')">
-        <GitBranch :size="24" />
+        <img class="oauth-provider-icon" :src="githubIcon" alt="" />
         Continue with GitHub
       </button>
       <button class="oauth-button" type="button" @click="startOAuth('google')">
-        <span class="google-mark">G</span>
+        <img class="oauth-provider-icon" :src="googleIcon" alt="" />
         Continue with Google
       </button>
 
