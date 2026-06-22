@@ -8,11 +8,11 @@ import NotificationsView from '../views/NotificationsView.vue'
 import OAuthCallbackView from '../views/OAuthCallbackView.vue'
 import RepositoryDiscussionDetailView from '../views/RepositoryDiscussionDetailView.vue'
 import RepositoryDiscussionWriteView from '../views/RepositoryDiscussionWriteView.vue'
-import RadarView from '../views/RadarView.vue'
 import RepositoryDiscussionsView from '../views/RepositoryDiscussionsView.vue'
 import RepositoryDetailView from '../views/RepositoryDetailView.vue'
 import SignupView from '../views/SignupView.vue'
 import TrendingView from '../views/TrendingView.vue'
+import WatchlistView from '../views/WatchlistView.vue'
 import WeeklyRadarView from '../views/WeeklyRadarView.vue'
 import { isAuthenticated } from '@/lib/api'
 
@@ -28,9 +28,10 @@ const router = createRouter({
     { path: '/repositories/:id/discussions', name: 'repository-discussions', component: RepositoryDiscussionsView },
     { path: '/repositories/:id/discussions/new', name: 'repository-discussion-write', component: RepositoryDiscussionWriteView },
     { path: '/repositories/:id/discussions/:discussionId', name: 'repository-discussion-detail', component: RepositoryDiscussionDetailView },
-    { path: '/radar', name: 'radar', component: RadarView },
+    { path: '/radar', redirect: '/weekly-radar' },
     { path: '/notifications', name: 'notifications', component: NotificationsView },
     { path: '/weekly-radar', name: 'weekly-radar', component: WeeklyRadarView },
+    { path: '/watchlist', name: 'watchlist', component: WatchlistView },
     { path: '/community', name: 'community', component: CommunityView },
     { path: '/community/new', name: 'community-write', component: CommunityWriteView },
     { path: '/community/:postId', name: 'community-detail', component: CommunityPostDetailView },

@@ -1,0 +1,198 @@
+<script setup>
+import { BellRing, Bookmark, ChevronLeft, ChevronRight, Search, Star, Trash2 } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import PublicLayout from '@/components/layout/PublicLayout.vue'
+import { isAuthenticated, repositoryApi } from '@/lib/api'
+
+const PAGE_SIZE = 12
+
+const bookmarks = ref([])
+const total = ref(0)
+const page = ref(1)
+const search = ref('')
+const sort = ref('saved')
+const loading = ref(false)
+const error = ref('')
+const removingId = ref('')
+
+const sortedBookmarks = computed(() => {
+  const keyword = search.value.trim().toLowerCase()
+  const filtered = keyword
+    ? bookmarks.value.filter(({ repository }) =>
+        [repository.fullName, repository.description, repository.language, ...(repository.topics || [])]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(keyword)),
+      )
+    : [...bookmarks.value]
+
+  if (sort.value === 'stars') {
+    return filtered.sort((a, b) => b.repository.stars - a.repository.stars)
+  }
+  if (sort.value === 'score') {
+    return filtered.sort((a, b) => b.repository.agentScore - a.repository.agentScore)
+  }
+  if (sort.value === 'updated') {
+    return filtered.sort((a, b) => new Date(b.repository.pushedAt || 0) - new Date(a.repository.pushedAt || 0))
+  }
+
+  return filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+})
+
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
+
+function formatNumber(value = 0) {
+  return new Intl.NumberFormat('en', { notation: value >= 1000 ? 'compact' : 'standard' }).format(value)
+}
+
+function formatDate(value) {
+  if (!value) return 'No recent activity'
+  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value))
+}
+
+async function loadBookmarks() {
+  if (!isAuthenticated.value) return
+
+  loading.value = true
+  error.value = ''
+  try {
+    const data = await repositoryApi.bookmarks({ page: page.value, limit: PAGE_SIZE })
+    bookmarks.value = data?.items || []
+    total.value = data?.total || 0
+  } catch (requestError) {
+    bookmarks.value = []
+    total.value = 0
+    error.value = requestError.message || 'Could not load your watchlist.'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function removeBookmark(repositoryId) {
+  removingId.value = repositoryId
+  error.value = ''
+  try {
+    await repositoryApi.removeBookmark(repositoryId)
+    if (bookmarks.value.length === 1 && page.value > 1) {
+      page.value -= 1
+    } else {
+      await loadBookmarks()
+    }
+  } catch (requestError) {
+    error.value = requestError.message || 'Could not remove this repository.'
+  } finally {
+    removingId.value = ''
+  }
+}
+
+function changePage(nextPage) {
+  if (nextPage < 1 || nextPage > totalPages.value || nextPage === page.value) return
+  page.value = nextPage
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+watch(page, loadBookmarks)
+onMounted(loadBookmarks)
+</script>
+
+<template>
+  <PublicLayout>
+    <main class="page-shell watchlist-shell">
+      <section v-if="!isAuthenticated" class="login-required-state">
+        <Bookmark :size="34" />
+        <h1>Sign in to use your watchlist</h1>
+        <p>Save repositories you care about and receive notifications when their tracked signals change.</p>
+        <RouterLink class="mini-button accent" to="/login">Sign in</RouterLink>
+      </section>
+
+      <template v-else>
+        <section class="watchlist-toolbar">
+          <div>
+            <div class="section-title watchlist-title">
+              <h2><Bookmark :size="22" /> Watchlist</h2>
+              <span>{{ total }} repositories</span>
+            </div>
+            <p>Changes to repositories saved here are reflected in your notifications.</p>
+          </div>
+
+          <div class="watchlist-controls">
+            <label class="watchlist-search">
+              <Search :size="17" />
+              <input v-model="search" type="search" placeholder="Filter this page" aria-label="Filter watchlist" />
+            </label>
+            <select v-model="sort" aria-label="Sort watchlist">
+              <option value="saved">Recently saved</option>
+              <option value="updated">Recently updated</option>
+              <option value="stars">Most stars</option>
+              <option value="score">Highest agent score</option>
+            </select>
+          </div>
+        </section>
+
+        <p v-if="error" class="inline-error" role="alert">{{ error }}</p>
+
+        <section v-if="loading" class="empty-state" aria-live="polite">
+          <h2>Loading watchlist...</h2>
+        </section>
+
+        <section v-else-if="!bookmarks.length" class="empty-state">
+          <Bookmark :size="32" />
+          <h2>Your watchlist is empty</h2>
+          <p>Bookmark repositories from Trending or a repository detail page to track them here.</p>
+          <RouterLink class="mini-button accent" to="/trending">Explore repositories</RouterLink>
+        </section>
+
+        <section v-else-if="!sortedBookmarks.length" class="empty-state">
+          <Search :size="32" />
+          <h2>No matching repositories</h2>
+          <p>Try another repository name, language, or topic.</p>
+        </section>
+
+        <section v-else class="watchlist-grid" aria-label="Bookmarked repositories">
+          <article v-for="bookmark in sortedBookmarks" :key="bookmark.id" class="watchlist-card">
+            <div class="watchlist-card-main">
+              <div class="watchlist-card-heading">
+                <RouterLink :to="`/repositories/${bookmark.repository.id}`">
+                  {{ bookmark.repository.fullName }}
+                </RouterLink>
+                <span class="watch-status"><BellRing :size="14" /> Tracking</span>
+              </div>
+
+              <p>{{ bookmark.repository.description || 'No repository description is available.' }}</p>
+
+              <div class="tag-row">
+                <span v-if="bookmark.repository.language" class="tag">{{ bookmark.repository.language }}</span>
+                <span v-for="topic in bookmark.repository.topics?.slice(0, 3)" :key="topic" class="tag">{{ topic }}</span>
+              </div>
+            </div>
+
+            <div class="watchlist-card-side">
+              <span><Star :size="16" /> {{ formatNumber(bookmark.repository.stars) }}</span>
+              <span>Score {{ bookmark.repository.agentScore }}</span>
+              <small>Updated {{ formatDate(bookmark.repository.pushedAt) }}</small>
+              <button
+                class="remove-watch-button"
+                type="button"
+                :disabled="removingId === bookmark.repository.id"
+                :aria-label="`Remove ${bookmark.repository.fullName} from watchlist`"
+                @click="removeBookmark(bookmark.repository.id)"
+              >
+                <Trash2 :size="16" />
+                {{ removingId === bookmark.repository.id ? 'Removing...' : 'Remove' }}
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <nav v-if="totalPages > 1" class="pagination-bar" aria-label="Watchlist pages">
+          <button class="mini-button" type="button" :disabled="page === 1" @click="changePage(page - 1)">
+            <ChevronLeft :size="17" /> Previous
+          </button>
+          <span>{{ page }} / {{ totalPages }}</span>
+          <button class="mini-button" type="button" :disabled="page === totalPages" @click="changePage(page + 1)">
+            Next <ChevronRight :size="17" />
+          </button>
+        </nav>
+      </template>
+    </main>
+  </PublicLayout>
+</template>

@@ -142,10 +142,38 @@ export const repositoryApi = {
       method: 'POST',
     })
   },
+  bookmarkStatus(repositoryId) {
+    return apiRequest(`/api/repositories/${repositoryId}/bookmark`)
+  },
   removeBookmark(repositoryId) {
     return apiRequest(`/api/repositories/${repositoryId}/bookmark`, {
       method: 'DELETE',
     })
+  },
+  bookmarks(params = {}) {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        query.set(key, value)
+      }
+    })
+
+    const suffix = query.toString() ? `?${query.toString()}` : ''
+    return apiRequest(`/api/bookmarks${suffix}`)
+  },
+}
+
+export const trendReportApi = {
+  latest() {
+    return apiRequest('/api/trend-reports/latest')
+  },
+  list(params = {}) {
+    const query = new URLSearchParams(params)
+    const suffix = query.toString() ? `?${query.toString()}` : ''
+    return apiRequest(`/api/trend-reports${suffix}`)
+  },
+  generate() {
+    return apiRequest('/api/trend-reports/generate', { method: 'POST' })
   },
 }
 
@@ -214,5 +242,15 @@ export const notificationApi = {
   list(params = {}) {
     const query = new URLSearchParams(params)
     return apiRequest(`/api/notifications?${query.toString()}`)
+  },
+  markRead(notificationId) {
+    return apiRequest(`/api/notifications/${notificationId}/read`, {
+      method: 'POST',
+    })
+  },
+  markAllRead() {
+    return apiRequest('/api/notifications/read-all', {
+      method: 'POST',
+    })
   },
 }
