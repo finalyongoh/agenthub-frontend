@@ -168,6 +168,12 @@ onMounted(loadPage)
 
         <div class="discussion-body">
           <p>{{ discussion.body }}</p>
+          <img
+            v-if="discussion.imageUrl"
+            class="post-detail-image"
+            :src="discussion.imageUrl"
+            :alt="`${discussion.title} attachment`"
+          />
         </div>
 
         <section class="article-support">

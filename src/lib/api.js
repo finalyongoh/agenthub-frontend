@@ -68,9 +68,10 @@ export function clearSession() {
 }
 
 export async function apiRequest(path, options = {}) {
-  const headers = {
-    'Content-Type': 'application/json',
-    ...options.headers,
+  const headers = { ...options.headers }
+
+  if (!(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json'
   }
 
   if (token.value) {
@@ -184,7 +185,7 @@ export const communityApi = {
   createPost(payload) {
     return apiRequest('/api/posts', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
     })
   },
   listComments(postId) {
@@ -213,7 +214,7 @@ export const discussionApi = {
   create(repositoryId, payload) {
     return apiRequest(`/api/repositories/${repositoryId}/discussions`, {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
     })
   },
   listComments(repositoryId, discussionId) {

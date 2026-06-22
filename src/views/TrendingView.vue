@@ -153,7 +153,7 @@ onMounted(() => {
           <article v-else class="empty-state">
             <h2>{{ loading ? 'Collecting repositories...' : '수집된 레포가 아직 없습니다' }}</h2>
             <p>
-              Spring Batch 수집이 완료되면 이 영역에 `/api/repositories` 응답으로 받은 레포가 표시됩니다.
+              수집된 레포가 아직 없습니다.
             </p>
           </article>
 
@@ -166,7 +166,7 @@ onMounted(() => {
               </p>
             </div>
             <RouterLink class="topic-link" to="/weekly-radar">
-              Read weekly radar
+              Read weekly report
               <ChevronRight :size="18" />
             </RouterLink>
           </article>

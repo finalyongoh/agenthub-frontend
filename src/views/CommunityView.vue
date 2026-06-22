@@ -1,5 +1,5 @@
 <script setup>
-import { MessageSquarePlus } from '@lucide/vue'
+import { Image as ImageIcon, MessageSquarePlus } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { communityApi } from '@/lib/api'
@@ -61,7 +61,10 @@ onMounted(loadPosts)
           <div class="community-post-content">
             <strong>{{ post.title }}</strong>
             <p v-if="!isTitleOnly">{{ post.body }}</p>
-            <span>General · {{ post.status }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
+            <span class="community-post-meta">
+              <span>General · {{ post.status }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
+              <span v-if="post.hasImage" class="post-image-indicator"><ImageIcon :size="14" /> Image</span>
+            </span>
           </div>
         </RouterLink>
       </section>

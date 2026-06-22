@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowLeft, MessageSquarePlus } from '@lucide/vue'
+import { ArrowLeft, Image as ImageIcon, MessageSquarePlus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
@@ -91,7 +91,10 @@ onMounted(loadPage)
           <div class="community-post-content">
             <strong>{{ discussion.title }}</strong>
             <p>{{ discussion.body }}</p>
-            <span>{{ discussion.status || 'ACTIVE' }} · {{ discussion.createdAt?.slice(0, 10) || 'Today' }}</span>
+            <span class="community-post-meta">
+              <span>{{ discussion.status || 'ACTIVE' }} · {{ discussion.createdAt?.slice(0, 10) || 'Today' }}</span>
+              <span v-if="discussion.hasImage" class="post-image-indicator"><ImageIcon :size="14" /> Image</span>
+            </span>
           </div>
         </RouterLink>
       </section>
