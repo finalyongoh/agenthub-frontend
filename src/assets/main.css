@@ -323,6 +323,37 @@ option {
 
 .avatar {
   font-weight: 700;
+  overflow: hidden;
+}
+
+.avatar {
+  position: relative;
+  flex: 0 0 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+  aspect-ratio: 1 / 1;
+}
+
+.avatar img {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.avatar span {
+  position: relative;
+  z-index: 1;
+}
+
+.avatar img,
+.community-post-media img,
+.comment-avatar img,
+.inline-author img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .badge {
@@ -1303,6 +1334,7 @@ kbd {
 .board-thumbnail {
   display: grid;
   place-items: center;
+  overflow: hidden;
   width: 88px;
   min-height: 58px;
   border: 1px solid var(--line);
@@ -2453,21 +2485,79 @@ kbd {
 .mypage-avatar {
   display: grid;
   place-items: center;
+  position: relative;
   flex: 0 0 88px;
   width: 88px;
+  min-width: 88px;
+  max-width: 88px;
   height: 88px;
+  min-height: 88px;
+  max-height: 88px;
+  aspect-ratio: 1 / 1;
   border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 50%;
+  border-radius: 999px;
   background: rgba(56, 189, 248, 0.12);
   color: var(--accent);
   font-size: 2rem;
   font-weight: 800;
+  overflow: visible;
+}
+
+.mypage-avatar > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.mypage-avatar > span:not(.profile-image-overlay) {
+  position: relative;
+  z-index: 1;
+}
+
+.profile-image-picker {
+  cursor: pointer;
+}
+
+.profile-image-picker input {
+  display: none;
+}
+
+.profile-image-overlay {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(142, 213, 255, 0.42);
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.78);
+  color: #ffffff;
+  z-index: 2;
+}
+
+.mypage-message {
+  margin: 0;
+  color: var(--text-soft);
+  line-height: 1.5;
 }
 
 .mypage-profile-copy {
   display: grid;
   gap: 8px;
   min-width: 0;
+}
+
+.mypage-edit-link {
+  margin-left: auto;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-size: 0.9rem;
 }
 
 .mypage-profile-copy h1,
@@ -2545,7 +2635,7 @@ kbd {
 
 .mypage-panel-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
 }
@@ -2567,6 +2657,7 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  margin-top: 2px;
   color: var(--accent);
   font-size: 0.86rem;
   font-weight: 700;
@@ -2611,6 +2702,22 @@ kbd {
   padding: 28px 12px;
   color: var(--text-dim);
   text-align: center;
+}
+
+.mypage-password-form {
+  display: grid;
+  gap: 14px;
+}
+
+.mypage-password-form label {
+  display: grid;
+  gap: 8px;
+  color: var(--text-soft);
+  font-weight: 700;
+}
+
+.mypage-password-form .mini-button {
+  justify-self: start;
 }
 
 :root[data-theme='light'] .mypage-profile,
@@ -3046,6 +3153,7 @@ kbd {
 .comment-avatar {
   display: grid;
   place-items: center;
+  overflow: hidden;
   width: 42px;
   height: 42px;
   border: 1px solid var(--line);
@@ -3054,6 +3162,26 @@ kbd {
   color: var(--accent);
   font-size: 0.78rem;
   font-weight: 800;
+}
+
+.inline-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-author img,
+.inline-author > span {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(142, 213, 255, 0.12);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  overflow: hidden;
 }
 
 .comment-content {

@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowUpRight, Bell, Bookmark, FileText, Mail, ShieldCheck } from '@lucide/vue'
+import { ArrowUpRight, Bell, Bookmark, FileText, Mail, Pencil, ShieldCheck } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
@@ -17,6 +17,11 @@ const user = computed(() => currentUser.value || {})
 const userInitial = computed(() => user.value.nickname?.slice(0, 1) || user.value.email?.slice(0, 1)?.toUpperCase() || 'A')
 const myPosts = computed(() => posts.value.filter((post) => String(post.userId) === String(user.value.id)))
 
+function saveProfile(profile) {
+  currentUser.value = profile
+  localStorage.setItem('agenthubUser', JSON.stringify(profile))
+}
+
 async function loadMyPage() {
   loading.value = true
   error.value = ''
@@ -27,8 +32,7 @@ async function loadMyPage() {
       communityApi.listPosts(),
       notificationApi.unreadCount(),
     ])
-    currentUser.value = profile
-    localStorage.setItem('agenthubUser', JSON.stringify(profile))
+    saveProfile(profile)
     bookmarks.value = bookmarkData?.items || []
     bookmarkTotal.value = bookmarkData?.total || 0
     posts.value = Array.isArray(postData) ? postData : []
@@ -51,13 +55,20 @@ onMounted(loadMyPage)
   <PublicLayout>
     <main class="page-shell mypage-shell">
       <section class="mypage-profile">
-        <div class="mypage-avatar" aria-hidden="true">{{ userInitial }}</div>
+        <div class="mypage-avatar">
+          <img v-if="user.profileImageUrl" :src="user.profileImageUrl" :alt="`${user.nickname || 'User'} profile`" />
+          <span v-else>{{ userInitial }}</span>
+        </div>
         <div class="mypage-profile-copy">
           <span class="trend-card-label">My page</span>
           <h1>{{ user.nickname || 'AgentHub user' }}</h1>
           <p><Mail :size="16" /> {{ user.email }}</p>
           <span class="mypage-role"><ShieldCheck :size="15" /> {{ user.role || 'USER' }}</span>
         </div>
+        <RouterLink class="mini-button accent mypage-edit-link" to="/mypage/edit">
+          <Pencil :size="16" />
+          정보 수정
+        </RouterLink>
       </section>
 
       <p v-if="error" class="form-error">{{ error }}</p>
@@ -139,6 +150,7 @@ onMounted(loadMyPage)
           </div>
         </section>
       </div>
+
     </main>
   </PublicLayout>
 </template>

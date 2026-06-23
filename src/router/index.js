@@ -16,6 +16,7 @@ import TrendingView from '../views/TrendingView.vue'
 import WatchlistView from '../views/WatchlistView.vue'
 import WeeklyRadarView from '../views/WeeklyRadarView.vue'
 import MyPageView from '../views/MyPageView.vue'
+import MyPageEditView from '../views/MyPageEditView.vue'
 import { isAuthenticated } from '@/lib/api'
 
 const router = createRouter({
@@ -34,6 +35,7 @@ const router = createRouter({
     { path: '/radar', redirect: '/weekly-radar' },
     { path: '/notifications', name: 'notifications', component: NotificationsView },
     { path: '/mypage', name: 'mypage', component: MyPageView, meta: { requiresAuth: true } },
+    { path: '/mypage/edit', name: 'mypage-edit', component: MyPageEditView, meta: { requiresAuth: true } },
     { path: '/weekly-radar', name: 'weekly-radar', component: WeeklyRadarView },
     { path: '/watchlist', name: 'watchlist', component: WatchlistView },
     { path: '/community', name: 'community', component: CommunityView, meta: { requiresAuth: true } },
