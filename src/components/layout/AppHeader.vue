@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
 
       <nav class="primary-nav" aria-label="Primary navigation">
         <RouterLink to="/trending">Trending</RouterLink>
-        <RouterLink to="/weekly-radar">Weekly</RouterLink>
+        <RouterLink to="/weeklyreport">Weekly</RouterLink>
         <RouterLink to="/watchlist">Watchlist</RouterLink>
         <RouterLink to="/community">Community</RouterLink>
       </nav>

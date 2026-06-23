@@ -205,7 +205,7 @@ onMounted(() => {
                 Lightweight orchestration, local retrieval, and protocol adapters are becoming the connective tissue for AI products.
               </p>
             </div>
-            <RouterLink class="topic-link" to="/weekly-radar">
+            <RouterLink class="topic-link" to="/weeklyreport">
               Read weekly report
               <ChevronRight :size="18" />
             </RouterLink>
@@ -287,7 +287,7 @@ onMounted(() => {
             <p>
               {{ apiError || 'Daily Spring Batch results are loaded directly from the repository API.' }}
             </p>
-            <RouterLink class="wide-link" to="/weekly-radar">Open collection</RouterLink>
+            <RouterLink class="wide-link" to="/weeklyreport">Open collection</RouterLink>
           </section>
         </aside>
       </section>
