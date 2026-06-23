@@ -1,11 +1,14 @@
 <script setup>
 import { BellRing, Bookmark, ChevronLeft, ChevronRight, Search, Star, Trash2 } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { isAuthenticated, repositoryApi } from '@/lib/api'
 
 const PAGE_SIZE = 12
 
+const route = useRoute()
+const router = useRouter()
 const bookmarks = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -73,7 +76,7 @@ async function removeBookmark(repositoryId) {
   try {
     await repositoryApi.removeBookmark(repositoryId)
     if (bookmarks.value.length === 1 && page.value > 1) {
-      page.value -= 1
+      updateRoute(page.value - 1)
     } else {
       await loadBookmarks()
     }
@@ -84,14 +87,45 @@ async function removeBookmark(repositoryId) {
   }
 }
 
+function syncFromRoute() {
+  page.value = Math.max(1, Number(route.query.page || 1))
+  search.value = typeof route.query.q === 'string' ? route.query.q : ''
+  sort.value = typeof route.query.sort === 'string' ? route.query.sort : 'saved'
+}
+
+function updateRoute(nextPage = 1) {
+  router.push({
+    path: '/watchlist',
+    query: {
+      q: search.value.trim() || undefined,
+      sort: sort.value !== 'saved' ? sort.value : undefined,
+      page: String(nextPage),
+    },
+  })
+}
+
 function changePage(nextPage) {
   if (nextPage < 1 || nextPage > totalPages.value || nextPage === page.value) return
-  page.value = nextPage
+  updateRoute(nextPage)
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-watch(page, loadBookmarks)
-onMounted(loadBookmarks)
+watch(
+  () => route.query,
+  () => {
+    syncFromRoute()
+    loadBookmarks()
+  },
+)
+
+onMounted(() => {
+  syncFromRoute()
+  if (!route.query.page) {
+    updateRoute(page.value)
+    return
+  }
+  loadBookmarks()
+})
 </script>
 
 <template>
@@ -117,9 +151,15 @@ onMounted(loadBookmarks)
           <div class="watchlist-controls">
             <label class="watchlist-search">
               <Search :size="17" />
-              <input v-model="search" type="search" placeholder="Filter this page" aria-label="Filter watchlist" />
+              <input
+                v-model="search"
+                type="search"
+                placeholder="Filter this page"
+                aria-label="Filter watchlist"
+                @input="updateRoute(1)"
+              />
             </label>
-            <select v-model="sort" aria-label="Sort watchlist">
+            <select v-model="sort" aria-label="Sort watchlist" @change="updateRoute(1)">
               <option value="saved">Recently saved</option>
               <option value="updated">Recently updated</option>
               <option value="stars">Most stars</option>

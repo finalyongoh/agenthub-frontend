@@ -24,7 +24,12 @@ function formatNumber(value) {
     <div class="repo-head">
       <div class="repo-logo">{{ repository.owner?.slice(0, 3) || 'org' }}</div>
       <div>
-        <h3>{{ repository.name }}</h3>
+        <h3>
+          <RouterLink v-if="repository.id" :to="`/repositories/${repository.id}`">
+            {{ repository.name }}
+          </RouterLink>
+          <span v-else>{{ repository.name }}</span>
+        </h3>
         <p>{{ repository.readmeSummary || repository.agentCategory || repository.fullName }}</p>
       </div>
       <a class="star-pill" :href="repository.htmlUrl" target="_blank" rel="noreferrer">

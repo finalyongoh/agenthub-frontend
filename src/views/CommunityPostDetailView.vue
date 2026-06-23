@@ -4,11 +4,10 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { communityApi, isAuthenticated } from '@/lib/api'
-import { fallbackPosts } from '@/lib/mockData'
 
 const route = useRoute()
 const loading = ref(false)
-const posts = ref(fallbackPosts)
+const posts = ref([])
 const comments = ref([])
 const error = ref('')
 const liked = ref(false)
@@ -16,12 +15,8 @@ const likeCount = ref(0)
 const form = reactive({ body: '' })
 
 const postId = computed(() => route.params.postId)
-const post = computed(() => (
-  posts.value.find((item) => String(item.id) === String(postId.value)) ||
-  fallbackPosts.find((item) => String(item.id) === String(postId.value)) ||
-  fallbackPosts[0]
-))
-const postIndex = computed(() => posts.value.findIndex((item) => String(item.id) === String(post.value.id)))
+const post = computed(() => posts.value.find((item) => String(item.id) === String(postId.value)) || null)
+const postIndex = computed(() => posts.value.findIndex((item) => String(item.id) === String(post.value?.id)))
 const previousPost = computed(() => postIndex.value > 0 ? posts.value[postIndex.value - 1] : null)
 const nextPost = computed(() => postIndex.value >= 0 && postIndex.value < posts.value.length - 1 ? posts.value[postIndex.value + 1] : null)
 
@@ -30,12 +25,16 @@ function avatarLabel(name) {
 }
 
 async function loadPosts() {
+  if (!isAuthenticated.value) return
+
   loading.value = true
+  error.value = ''
   try {
     const data = await communityApi.listPosts()
-    posts.value = Array.isArray(data) && data.length ? data : fallbackPosts
-  } catch {
-    posts.value = fallbackPosts
+    posts.value = Array.isArray(data) ? data : []
+  } catch (requestError) {
+    posts.value = []
+    error.value = requestError.message || '게시글을 불러오지 못했습니다.'
   } finally {
     loading.value = false
   }
@@ -121,7 +120,23 @@ onMounted(loadPage)
         Back to community
       </RouterLink>
 
-      <article class="discussion-article community-article">
+      <section v-if="!isAuthenticated" class="login-required-state">
+        <h1>로그인이 필요합니다</h1>
+        <p>게시글을 확인하려면 로그인해주세요.</p>
+        <RouterLink class="mini-button accent" to="/login">Sign in</RouterLink>
+      </section>
+
+      <section v-else-if="loading" class="empty-state">
+        <h2>게시글을 불러오는 중입니다.</h2>
+      </section>
+
+      <section v-else-if="!post" class="empty-state">
+        <h2>게시글을 찾을 수 없습니다</h2>
+        <p>{{ error || '삭제되었거나 접근할 수 없는 게시글입니다.' }}</p>
+        <RouterLink class="mini-button accent" to="/community">Back to community</RouterLink>
+      </section>
+
+      <article v-else class="discussion-article community-article">
         <header class="discussion-article-header">
           <span class="trend-card-label">Community post</span>
           <h1>{{ post.title }}</h1>

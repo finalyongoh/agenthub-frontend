@@ -4,14 +4,27 @@ const TOKEN_KEY = 'agenthubToken'
 const USER_KEY = 'agenthubUser'
 const API_BASE_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE_URL || '')
 
-export const token = ref(localStorage.getItem(TOKEN_KEY) || '')
-export const currentUser = ref(readStoredUser())
+const initialToken = readStoredToken()
+
+export const token = ref(initialToken)
+export const currentUser = ref(initialToken ? readStoredUser() : null)
 export const isAuthenticated = computed(() => Boolean(token.value))
+
+function readStoredToken() {
+  const storedToken = localStorage.getItem(TOKEN_KEY)
+  if (!storedToken || storedToken === 'null' || storedToken === 'undefined') {
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(USER_KEY)
+    return ''
+  }
+  return storedToken
+}
 
 function readStoredUser() {
   try {
     return JSON.parse(localStorage.getItem(USER_KEY) || 'null')
   } catch {
+    localStorage.removeItem(USER_KEY)
     return null
   }
 }
@@ -33,6 +46,14 @@ function apiUrl(path) {
 }
 
 function errorMessage(data, fallback) {
+  if (typeof data === 'string') {
+    const parsedData = safeParseJson(data)
+    if (parsedData !== data) {
+      return errorMessage(parsedData, fallback)
+    }
+    return data || fallback
+  }
+
   const message = data?.message || data?.error || fallback
   if (typeof message === 'string') {
     return message
@@ -45,6 +66,16 @@ function errorMessage(data, fallback) {
     return JSON.stringify(message)
   } catch {
     return fallback
+  }
+}
+
+export class ApiError extends Error {
+  constructor(message, { status, code, data } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.data = data
   }
 }
 
@@ -86,7 +117,20 @@ export async function apiRequest(path, options = {}) {
   const data = text ? safeParseJson(text) : null
 
   if (!res.ok) {
-    throw new Error(errorMessage(data, `HTTP ${res.status}`))
+    const message = res.status === 401
+      ? '로그인이 만료되었습니다. 다시 로그인해주세요.'
+      : errorMessage(data, `HTTP ${res.status}`)
+
+    if (res.status === 401) {
+      clearSession()
+      window.dispatchEvent(new CustomEvent('agenthub:auth-expired'))
+    }
+
+    throw new ApiError(message, {
+      status: res.status,
+      code: data?.code,
+      data,
+    })
   }
 
   return data

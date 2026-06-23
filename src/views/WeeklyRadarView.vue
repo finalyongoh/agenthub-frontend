@@ -1,9 +1,12 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { CalendarDays, ChartLine, Flame, GitBranch, Sparkles, TrendingUp } from '@lucide/vue'
+import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { trendReportApi } from '@/lib/api'
 
+const route = useRoute()
+const router = useRouter()
 const report = ref(null)
 const previousReports = ref([])
 const loading = ref(true)
@@ -47,8 +50,12 @@ onMounted(async () => {
       trendReportApi.latest(),
       trendReportApi.list({ page: 0, size: 10 }),
     ])
-    report.value = latest
-    previousReports.value = (archive || []).filter((item) => item.id !== latest.id)
+    const reports = [latest, ...(archive || [])]
+    const selectedReport = reports.find((item) => item.id === route.query.report) || latest
+    report.value = selectedReport
+    previousReports.value = reports
+      .filter((item) => item.id !== selectedReport.id)
+      .sort((left, right) => String(right.periodEnd).localeCompare(String(left.periodEnd)))
   } catch (requestError) {
     error.value = requestError.message || 'Weekly report를 불러오지 못했습니다.'
   } finally {
@@ -74,6 +81,10 @@ function selectReport(selectedReport) {
   previousReports.value = [currentReport, ...previousReports.value]
     .filter((item) => item?.id !== selectedReport.id)
     .sort((left, right) => String(right.periodEnd).localeCompare(String(left.periodEnd)))
+  router.push({
+    path: '/weekly-radar',
+    query: { report: selectedReport.id },
+  })
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 </script>
