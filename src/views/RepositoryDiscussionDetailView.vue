@@ -21,30 +21,15 @@ const discussionId = computed(() => route.params.discussionId)
 const fallbackRepository = computed(() => fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)))
 const repository = computed(() => repositoryDetail.value || fallbackRepository.value || fallbackRepositories[0])
 
-const fallbackDiscussions = [
-  {
-    id: 'discussion-1',
-    title: 'How are people wiring memory into this repository?',
-    body: 'I am comparing persistent memory options and would like to hear what others are using with this stack.',
-    status: 'ACTIVE',
-    createdAt: '2026-06-12T09:30:00Z',
-  },
-  {
-    id: 'discussion-2',
-    title: 'Release notes worth watching',
-    body: 'The latest branch changed the runtime adapter layer. Has anyone tested migration from the older config?',
-    status: 'ACTIVE',
-    createdAt: '2026-06-10T11:00:00Z',
-  },
-]
-
 const discussion = computed(() => (
-  discussions.value.find((item) => String(item.id) === String(discussionId.value)) ||
-  fallbackDiscussions.find((item) => String(item.id) === String(discussionId.value)) ||
-  fallbackDiscussions[0]
+  discussions.value.find((item) => String(item.id) === String(discussionId.value)) || null
 ))
-const discussionList = computed(() => discussions.value.length ? discussions.value : fallbackDiscussions)
-const discussionIndex = computed(() => discussionList.value.findIndex((item) => String(item.id) === String(discussion.value.id)))
+const discussionList = computed(() => discussions.value)
+const discussionIndex = computed(() => (
+  discussion.value
+    ? discussionList.value.findIndex((item) => String(item.id) === String(discussion.value.id))
+    : -1
+))
 const previousDiscussion = computed(() => discussionIndex.value > 0 ? discussionList.value[discussionIndex.value - 1] : null)
 const nextDiscussion = computed(() => (
   discussionIndex.value >= 0 && discussionIndex.value < discussionList.value.length - 1
@@ -68,9 +53,9 @@ async function loadDiscussions() {
   loading.value = true
   try {
     const data = await discussionApi.list(repositoryId.value)
-    discussions.value = Array.isArray(data) && data.length ? data : fallbackDiscussions
+    discussions.value = Array.isArray(data) ? data : []
   } catch {
-    discussions.value = fallbackDiscussions
+    discussions.value = []
   } finally {
     loading.value = false
   }
@@ -156,7 +141,7 @@ onMounted(loadPage)
         Back to discussions
       </RouterLink>
 
-      <article class="discussion-article">
+      <article v-if="discussion" class="discussion-article">
         <header class="discussion-article-header">
           <span class="trend-card-label">{{ repository.name }} discussion</span>
           <h1>{{ discussion.title }}</h1>
@@ -247,6 +232,10 @@ onMounted(loadPage)
             </button>
           </form>
         </section>
+      </article>
+      <article v-else class="empty-state">
+        <h2>discussion을 찾을 수 없습니다</h2>
+        <p>삭제되었거나 아직 생성되지 않은 discussion입니다.</p>
       </article>
     </main>
   </PublicLayout>

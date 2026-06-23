@@ -16,6 +16,12 @@ const posts = ref([])
 const user = computed(() => currentUser.value || {})
 const userInitial = computed(() => user.value.nickname?.slice(0, 1) || user.value.email?.slice(0, 1)?.toUpperCase() || 'A')
 const myPosts = computed(() => posts.value.filter((post) => String(post.userId) === String(user.value.id)))
+const loginProviderLabel = computed(() => {
+  const provider = String(user.value.loginProvider || 'EMAIL').toUpperCase()
+  if (provider === 'GITHUB') return 'GitHub'
+  if (provider === 'GOOGLE') return 'Google'
+  return 'Email'
+})
 
 function saveProfile(profile) {
   currentUser.value = profile
@@ -63,7 +69,10 @@ onMounted(loadMyPage)
           <span class="trend-card-label">My page</span>
           <h1>{{ user.nickname || 'AgentHub user' }}</h1>
           <p><Mail :size="16" /> {{ user.email }}</p>
-          <span class="mypage-role"><ShieldCheck :size="15" /> {{ user.role || 'USER' }}</span>
+          <div class="mypage-badge-row">
+            <span class="mypage-role"><ShieldCheck :size="15" /> {{ user.role || 'USER' }}</span>
+            <span class="mypage-role provider-badge">{{ loginProviderLabel }}</span>
+          </div>
         </div>
         <RouterLink class="mini-button accent mypage-edit-link" to="/mypage/edit">
           <Pencil :size="16" />

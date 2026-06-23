@@ -2576,12 +2576,22 @@ kbd {
   color: var(--text-dim);
 }
 
+.mypage-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .mypage-role {
   padding: 5px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 700;
+}
+
+.provider-badge {
+  color: var(--accent);
 }
 
 .mypage-stat-grid {
