@@ -10,10 +10,12 @@ import RepositoryDiscussionDetailView from '../views/RepositoryDiscussionDetailV
 import RepositoryDiscussionWriteView from '../views/RepositoryDiscussionWriteView.vue'
 import RepositoryDiscussionsView from '../views/RepositoryDiscussionsView.vue'
 import RepositoryDetailView from '../views/RepositoryDetailView.vue'
+import SearchView from '../views/SearchView.vue'
 import SignupView from '../views/SignupView.vue'
 import TrendingView from '../views/TrendingView.vue'
 import WatchlistView from '../views/WatchlistView.vue'
 import WeeklyRadarView from '../views/WeeklyRadarView.vue'
+import MyPageView from '../views/MyPageView.vue'
 import { isAuthenticated } from '@/lib/api'
 
 const router = createRouter({
@@ -23,6 +25,7 @@ const router = createRouter({
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
     { path: '/signup', name: 'signup', component: SignupView, meta: { guestOnly: true } },
     { path: '/oauth/callback', name: 'oauth-callback', component: OAuthCallbackView },
+    { path: '/search', name: 'search', component: SearchView },
     { path: '/trending', name: 'trending', component: TrendingView },
     { path: '/repositories/:id', name: 'repository-detail', component: RepositoryDetailView },
     { path: '/repositories/:id/discussions', name: 'repository-discussions', component: RepositoryDiscussionsView },
@@ -30,6 +33,7 @@ const router = createRouter({
     { path: '/repositories/:id/discussions/:discussionId', name: 'repository-discussion-detail', component: RepositoryDiscussionDetailView },
     { path: '/radar', redirect: '/weekly-radar' },
     { path: '/notifications', name: 'notifications', component: NotificationsView },
+    { path: '/mypage', name: 'mypage', component: MyPageView, meta: { requiresAuth: true } },
     { path: '/weekly-radar', name: 'weekly-radar', component: WeeklyRadarView },
     { path: '/watchlist', name: 'watchlist', component: WatchlistView },
     { path: '/community', name: 'community', component: CommunityView },
@@ -40,6 +44,10 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !isAuthenticated.value) {
+    return '/login'
+  }
+
   if (to.meta.guestOnly && isAuthenticated.value) {
     return '/'
   }

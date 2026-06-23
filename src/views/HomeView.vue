@@ -29,9 +29,10 @@ async function loadRepositories() {
 }
 
 function search() {
+  const keyword = query.value.trim()
   router.push({
-    path: '/trending',
-    query: query.value ? { q: query.value } : {},
+    path: '/search',
+    query: keyword ? { q: keyword } : {},
   })
 }
 
