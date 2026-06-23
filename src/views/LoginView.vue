@@ -54,8 +54,8 @@ function startOAuth(provider) {
       <div class="divider"><span>OR LOGIN WITH</span></div>
 
       <label>
-        WORK EMAIL
-        <input v-model="form.email" type="email" placeholder="name@company.com" autocomplete="email" required />
+        EMAIL
+        <input v-model="form.email" type="email" placeholder="you@example.com" autocomplete="email" required />
       </label>
       <label>
         <span class="label-row">

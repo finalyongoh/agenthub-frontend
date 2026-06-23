@@ -48,7 +48,7 @@ function startOAuth(provider) {
     <form class="auth-card signup-card" @submit.prevent="submit">
       <div class="auth-title-block">
         <h1>Create account</h1>
-        <p>Access the developer console and orchestration tools.</p>
+        <p>Track AI repositories, weekly reports, and community updates in one place.</p>
       </div>
 
       <div class="signup-grid">
@@ -63,19 +63,19 @@ function startOAuth(provider) {
       </div>
 
       <label>
-        WORK EMAIL
-        <input v-model="form.email" type="email" placeholder="name@company.com" autocomplete="email" required />
+        EMAIL
+        <input v-model="form.email" type="email" placeholder="you@example.com" autocomplete="email" required />
       </label>
 
       <label>
         PASSWORD
         <div class="password-shell">
-          <input v-model="form.password" type="password" placeholder="••••••••••••" autocomplete="new-password" required />
+          <input v-model="form.password" type="password" placeholder="••••••••" minlength="8" autocomplete="new-password" required />
           <Eye :size="20" />
         </div>
       </label>
 
-      <p class="password-help">Must be at least 12 characters with one symbol.</p>
+      <p class="password-help">Must be at least 8 characters.</p>
       <p v-if="error" class="form-error">{{ error }}</p>
 
       <button class="primary-auth-button signup-submit" type="submit" :disabled="loading">

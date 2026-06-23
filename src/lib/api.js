@@ -152,6 +152,18 @@ export const authApi = {
   me() {
     return apiRequest('/api/auth/me')
   },
+  updateProfileImage(payload) {
+    return apiRequest('/api/auth/me/profile-image', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  changePassword(payload) {
+    return apiRequest('/api/auth/me/password', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    })
+  },
   logout() {
     return apiRequest('/api/auth/logout', {
       method: 'POST',

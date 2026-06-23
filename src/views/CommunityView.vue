@@ -102,13 +102,14 @@ onMounted(syncFromRoute)
         >
           <span class="board-index">{{ posts.length - index }}</span>
           <div v-if="!isTitleOnly" class="board-thumbnail community-post-media" aria-hidden="true">
-            {{ post.title?.slice(0, 2).toUpperCase() || 'AH' }}
+            <img v-if="post.authorProfileImageUrl" :src="post.authorProfileImageUrl" :alt="`${post.author || 'User'} profile`" />
+            <span v-else>{{ post.author?.slice(0, 2).toUpperCase() || post.title?.slice(0, 2).toUpperCase() || 'AH' }}</span>
           </div>
           <div class="community-post-content">
             <strong>{{ post.title }}</strong>
             <p v-if="!isTitleOnly">{{ post.body }}</p>
             <span class="community-post-meta">
-              <span>General · {{ post.status }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
+              <span>{{ post.author || 'AgentHub user' }} · {{ post.status }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
               <span v-if="post.hasImage" class="post-image-indicator"><ImageIcon :size="14" /> Image</span>
             </span>
           </div>

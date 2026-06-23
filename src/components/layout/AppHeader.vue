@@ -93,7 +93,8 @@ onBeforeUnmount(() => {
       </button>
       <template v-if="isAuthenticated">
         <RouterLink class="avatar" to="/mypage" aria-label="My page" :title="currentUser?.nickname || currentUser?.email || 'User'">
-          {{ userInitial }}
+          <img v-if="currentUser?.profileImageUrl" :src="currentUser.profileImageUrl" :alt="currentUser?.nickname || 'Profile'" />
+          <span v-else>{{ userInitial }}</span>
         </RouterLink>
         <button class="nav-cta logout-button" type="button" @click="logout">
           <LogOut :size="16" />

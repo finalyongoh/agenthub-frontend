@@ -141,6 +141,11 @@ onMounted(loadPage)
           <span class="trend-card-label">Community post</span>
           <h1>{{ post.title }}</h1>
           <div class="discussion-meta">
+            <span class="inline-author">
+              <img v-if="post.authorProfileImageUrl" :src="post.authorProfileImageUrl" :alt="`${post.author || 'User'} profile`" />
+              <span v-else>{{ avatarLabel(post.author) }}</span>
+              {{ post.author || 'AgentHub user' }}
+            </span>
             <span>{{ loading ? 'Loading...' : post.status || 'ACTIVE' }}</span>
             <span>{{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
           </div>
@@ -186,7 +191,10 @@ onMounted(loadPage)
 
           <div class="comment-list">
             <article v-for="comment in comments" :key="comment.id" class="comment-card">
-              <div class="comment-avatar" aria-hidden="true">{{ avatarLabel(comment.author) }}</div>
+              <div class="comment-avatar" aria-hidden="true">
+                <img v-if="comment.authorProfileImageUrl" :src="comment.authorProfileImageUrl" :alt="`${comment.author || 'User'} profile`" />
+                <span v-else>{{ avatarLabel(comment.author) }}</span>
+              </div>
               <div class="comment-content">
                 <div class="comment-meta">
                   <strong>{{ comment.author }}</strong>
