@@ -90,9 +90,8 @@ onMounted(loadPage)
           <span class="board-index">{{ discussions.length - index }}</span>
           <div class="community-post-content">
             <strong>{{ discussion.title }}</strong>
-            <p>{{ discussion.body }}</p>
             <span class="community-post-meta">
-              <span>{{ discussion.author || 'AgentHub user' }} · {{ discussion.status || 'ACTIVE' }} · {{ discussion.createdAt?.slice(0, 10) || 'Today' }}</span>
+              <span>{{ discussion.author || 'AgentHub user' }} · {{ discussion.createdAt?.slice(0, 10) || 'Today' }}</span>
               <span v-if="discussion.hasImage" class="post-image-indicator"><ImageIcon :size="14" /> Image</span>
             </span>
           </div>
