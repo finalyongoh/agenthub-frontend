@@ -186,7 +186,7 @@ onMounted(() => {
             <p>{{ featuredRepository.description }}</p>
             <div class="trend-meta-row">
               <span><Star :size="16" /> {{ formatNumber(featuredRepository.stars) }}</span>
-              <span>{{ featuredRepository.language }}</span>
+              <span v-if="featuredRepository.language">{{ featuredRepository.language }}</span>
               <span>{{ categoryLabel(featuredRepository.agentCategory) }}</span>
             </div>
           </RouterLink>

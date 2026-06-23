@@ -1,18 +1,12 @@
 <script setup>
 import { Image as ImageIcon, MessageSquarePlus } from '@lucide/vue'
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onMounted, ref } from 'vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { communityApi, isAuthenticated } from '@/lib/api'
 
-const route = useRoute()
-const router = useRouter()
 const loading = ref(false)
 const posts = ref([])
 const error = ref('')
-const viewMode = ref('cards')
-
-const isTitleOnly = computed(() => viewMode.value === 'titles')
 
 async function loadPosts() {
   if (!isAuthenticated.value) return
@@ -31,27 +25,6 @@ async function loadPosts() {
 }
 
 onMounted(loadPosts)
-
-function syncFromRoute() {
-  viewMode.value = route.query.view === 'titles' ? 'titles' : 'cards'
-}
-
-function updateViewMode(nextMode) {
-  viewMode.value = nextMode
-  router.push({
-    path: '/community',
-    query: nextMode === 'titles' ? { view: 'titles' } : {},
-  })
-}
-
-watch(
-  () => route.query.view,
-  () => {
-    syncFromRoute()
-  },
-)
-
-onMounted(syncFromRoute)
 </script>
 
 <template>
@@ -70,10 +43,6 @@ onMounted(syncFromRoute)
         </div>
 
         <div class="board-actions">
-          <div class="view-toggle" aria-label="Post view mode">
-            <button type="button" :class="{ active: viewMode === 'cards' }" @click="updateViewMode('cards')">Cards</button>
-            <button type="button" :class="{ active: viewMode === 'titles' }" @click="updateViewMode('titles')">Titles</button>
-          </div>
           <RouterLink class="mini-button accent" to="/community/new">
             <MessageSquarePlus :size="16" />
             New post
@@ -93,7 +62,7 @@ onMounted(syncFromRoute)
         <RouterLink class="mini-button accent" to="/community/new">New post</RouterLink>
       </section>
 
-      <section v-else-if="isAuthenticated" class="board-list community-post-list" :class="{ 'title-only': isTitleOnly }">
+      <section v-else-if="isAuthenticated" class="board-list community-post-list title-only">
         <RouterLink
           v-for="(post, index) in posts"
           :key="post.id"
@@ -101,15 +70,10 @@ onMounted(syncFromRoute)
           :to="`/community/${post.id}`"
         >
           <span class="board-index">{{ posts.length - index }}</span>
-          <div v-if="!isTitleOnly" class="board-thumbnail community-post-media" aria-hidden="true">
-            <img v-if="post.authorProfileImageUrl" :src="post.authorProfileImageUrl" :alt="`${post.author || 'User'} profile`" />
-            <span v-else>{{ post.author?.slice(0, 2).toUpperCase() || post.title?.slice(0, 2).toUpperCase() || 'AH' }}</span>
-          </div>
           <div class="community-post-content">
             <strong>{{ post.title }}</strong>
-            <p v-if="!isTitleOnly">{{ post.body }}</p>
             <span class="community-post-meta">
-              <span>{{ post.author || 'AgentHub user' }} · {{ post.status }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
+              <span>{{ post.author || 'AgentHub user' }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
               <span v-if="post.hasImage" class="post-image-indicator"><ImageIcon :size="14" /> Image</span>
             </span>
           </div>

@@ -2085,9 +2085,9 @@ kbd {
 
 .featured-trend-card {
   display: grid;
-  gap: 18px;
-  min-height: 280px;
-  padding: 34px;
+  gap: 14px;
+  min-height: 240px;
+  padding: 24px 34px 30px;
 }
 
 .featured-trend-card:hover,
