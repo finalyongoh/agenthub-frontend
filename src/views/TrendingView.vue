@@ -1,11 +1,12 @@
 <script setup>
 import { CalendarDays, ChevronRight, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { isAuthenticated, repositoryApi } from '@/lib/api'
 
 const route = useRoute()
+const router = useRouter()
 const loading = ref(false)
 const repositories = ref([])
 const totalRepositories = ref(0)
@@ -102,19 +103,55 @@ async function loadRepositories(page = currentPage.value) {
   }
 }
 
+function syncFromRoute() {
+  currentPage.value = Math.max(1, Number(route.query.page || 1))
+  filters.category = typeof route.query.category === 'string' ? route.query.category : ''
+  filters.language = typeof route.query.language === 'string' ? route.query.language : ''
+  filters.sort = typeof route.query.sort === 'string' ? route.query.sort : 'stars'
+  filters.order = typeof route.query.order === 'string' ? route.query.order : 'desc'
+}
+
+function updateRoute(page = 1) {
+  router.push({
+    path: '/trending',
+    query: {
+      q: typeof route.query.q === 'string' && route.query.q ? route.query.q : undefined,
+      category: filters.category || undefined,
+      language: filters.language || undefined,
+      sort: filters.sort !== 'stars' ? filters.sort : undefined,
+      order: filters.order !== 'desc' ? filters.order : undefined,
+      page: String(page),
+    },
+  })
+}
+
 function resetAndLoad() {
-  currentPage.value = 1
-  loadRepositories(1)
+  updateRoute(1)
 }
 
 function goToPage(page) {
   if (page < 1 || page > totalPages.value || loading.value) return
-  loadRepositories(page)
+  updateRoute(page)
 }
 
+watch(
+  () => route.query,
+  () => {
+    syncFromRoute()
+    if (isAuthenticated.value) {
+      loadRepositories(currentPage.value)
+    }
+  },
+)
+
 onMounted(() => {
+  syncFromRoute()
+  if (!route.query.page) {
+    updateRoute(currentPage.value)
+    return
+  }
   if (isAuthenticated.value) {
-    loadRepositories()
+    loadRepositories(currentPage.value)
   }
 })
 </script>

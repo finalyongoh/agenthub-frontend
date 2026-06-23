@@ -115,7 +115,7 @@ function updateRoute(nextPage = 1) {
     language: filters.language || undefined,
     sort: filters.sort !== 'stars' ? filters.sort : undefined,
     order: filters.order !== 'desc' ? filters.order : undefined,
-    page: nextPage > 1 ? String(nextPage) : undefined,
+    page: String(nextPage),
   }
   router.push({ path: '/search', query })
 }
@@ -180,6 +180,10 @@ watch(
 
 onMounted(() => {
   syncFromRoute()
+  if (!route.query.page) {
+    updateRoute(page.value)
+    return
+  }
   loadResults()
 })
 </script>

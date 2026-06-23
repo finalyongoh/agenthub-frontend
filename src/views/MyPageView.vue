@@ -1,9 +1,11 @@
 <script setup>
 import { ArrowUpRight, Bell, Bookmark, FileText, Mail, ShieldCheck } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { authApi, communityApi, currentUser, notificationApi, repositoryApi } from '@/lib/api'
 
+const router = useRouter()
 const loading = ref(true)
 const error = ref('')
 const bookmarks = ref([])
@@ -32,6 +34,10 @@ async function loadMyPage() {
     posts.value = Array.isArray(postData) ? postData : []
     unreadCount.value = unreadData?.count || 0
   } catch (requestError) {
+    if (requestError.status === 401) {
+      router.replace('/login')
+      return
+    }
     error.value = requestError.message || '마이페이지 정보를 불러오지 못했습니다.'
   } finally {
     loading.value = false
