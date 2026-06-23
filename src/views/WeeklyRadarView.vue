@@ -82,7 +82,7 @@ function selectReport(selectedReport) {
     .filter((item) => item?.id !== selectedReport.id)
     .sort((left, right) => String(right.periodEnd).localeCompare(String(left.periodEnd)))
   router.push({
-    path: '/weekly-radar',
+    path: '/weeklyreport',
     query: { report: selectedReport.id },
   })
   window.scrollTo({ top: 0, behavior: 'smooth' })

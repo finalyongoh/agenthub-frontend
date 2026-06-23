@@ -147,7 +147,7 @@ onMounted(loadRepositories)
               <strong>Ollama v0.2 Release</strong>
               <span>Spike in ecosystem plugins following concurrency update.</span>
             </div>
-            <RouterLink class="wide-link" to="/weekly-radar">Read Weekly Report</RouterLink>
+            <RouterLink class="wide-link" to="/weeklyreport">Read Weekly Report</RouterLink>
           </article>
         </aside>
       </section>
