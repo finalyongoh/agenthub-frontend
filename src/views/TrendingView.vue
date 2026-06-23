@@ -1,9 +1,11 @@
 <script setup>
 import { CalendarDays, ChevronRight, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { isAuthenticated, repositoryApi } from '@/lib/api'
 
+const route = useRoute()
 const loading = ref(false)
 const repositories = ref([])
 const totalRepositories = ref(0)
@@ -79,6 +81,7 @@ async function loadRepositories(page = currentPage.value) {
   apiError.value = ''
   try {
     const data = await repositoryApi.list({
+      q: typeof route.query.q === 'string' ? route.query.q : '',
       category: filters.category,
       language: filters.language,
       sort: filters.sort,

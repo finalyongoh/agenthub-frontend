@@ -1,11 +1,12 @@
 <script setup>
 import { Bell, LogOut, Moon, Search, Sun } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { authApi, clearSession, currentUser, isAuthenticated, notificationApi } from '@/lib/api'
 import BrandMark from './BrandMark.vue'
 
 const router = useRouter()
+const route = useRoute()
 const search = ref('')
 const unreadCount = ref(0)
 const theme = ref(localStorage.getItem('agenthubTheme') || 'dark')
@@ -34,9 +35,10 @@ async function logout() {
 }
 
 function submitSearch() {
+  const keyword = search.value.trim()
   router.push({
-    path: '/trending',
-    query: search.value ? { q: search.value } : {},
+    path: '/search',
+    query: keyword ? { q: keyword } : {},
   })
 }
 
@@ -52,6 +54,7 @@ function toggleTheme() {
 
 onMounted(() => {
   applyTheme(theme.value)
+  search.value = typeof route.query.q === 'string' ? route.query.q : ''
   loadUnreadCount()
   window.addEventListener('agenthub:notifications-updated', loadUnreadCount)
 })
@@ -89,9 +92,9 @@ onBeforeUnmount(() => {
         <Sun v-else :size="21" />
       </button>
       <template v-if="isAuthenticated">
-        <span class="avatar" :title="currentUser?.nickname || currentUser?.email || 'User'">
+        <RouterLink class="avatar" to="/mypage" aria-label="My page" :title="currentUser?.nickname || currentUser?.email || 'User'">
           {{ userInitial }}
-        </span>
+        </RouterLink>
         <button class="nav-cta logout-button" type="button" @click="logout">
           <LogOut :size="16" />
           Log out
