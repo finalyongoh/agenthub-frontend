@@ -3,6 +3,7 @@ import { ArrowLeft, Send, ThumbsUp } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
+import ReportButton from '@/components/ReportButton.vue'
 import { discussionApi, isAuthenticated, repositoryApi } from '@/lib/api'
 import { fallbackRepositories } from '@/lib/mockData'
 
@@ -204,7 +205,10 @@ onMounted(loadPage)
         <section class="comment-panel">
           <div class="section-title compact-title">
             <h2>Comments</h2>
-            <span class="muted-copy">{{ comments.length }} replies</span>
+            <div class="comment-title-actions">
+              <ReportButton target-type="DISCUSSION" :target-id="discussion.id" label="신고" />
+              <span class="muted-copy">{{ comments.length }} replies</span>
+            </div>
           </div>
 
           <div class="comment-list">
@@ -217,6 +221,12 @@ onMounted(loadPage)
                 <div class="comment-meta">
                   <strong>{{ comment.author }}</strong>
                   <span>{{ comment.createdAt?.slice(0, 10) || 'Today' }}</span>
+                  <ReportButton
+                    target-type="DISCUSSION_COMMENT"
+                    :target-id="comment.id"
+                    label="댓글 신고"
+                    icon-only
+                  />
                 </div>
                 <p>{{ comment.body }}</p>
               </div>

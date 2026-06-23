@@ -194,8 +194,8 @@ option {
   align-items: center;
   gap: 12px;
   font-size: clamp(1.8rem, 3vw, 2.3rem);
-  font-weight: 700;
-  letter-spacing: 0;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .brand-icon {
@@ -3144,6 +3144,13 @@ kbd {
 
 .compact-title {
   margin-bottom: 0;
+}
+
+.comment-title-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
 }
 
 .comment-list {
