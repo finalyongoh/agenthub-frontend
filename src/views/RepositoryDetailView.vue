@@ -3,6 +3,7 @@ import { ArrowLeft, Bookmark, ExternalLink, GitBranch, MessageSquare, Sparkles, 
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
+import ReportButton from '@/components/ReportButton.vue'
 import { isAuthenticated, repositoryApi } from '@/lib/api'
 import { fallbackRepositories } from '@/lib/mockData'
 
@@ -197,6 +198,12 @@ onMounted(loadDetail)
             Analysis status:
             {{ loading ? 'loading' : analysisState || repository.analysisStatus || (repository.hasAnalysis ? 'ready' : 'not requested') }}
           </p>
+          <ReportButton
+            v-if="repository.analysisId"
+            target-type="REPOSITORY_ANALYSIS"
+            :target-id="repository.analysisId"
+            label="분석결과 신고"
+          />
         </article>
 
         <aside class="detail-panel">

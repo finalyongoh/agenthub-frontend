@@ -311,3 +311,12 @@ export const notificationApi = {
     })
   },
 }
+
+export const reportApi = {
+  create(payload) {
+    return apiRequest('/api/reports', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+}
