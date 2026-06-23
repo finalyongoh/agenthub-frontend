@@ -15,23 +15,6 @@ const repositoryId = computed(() => route.params.id)
 const fallbackRepository = computed(() => fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)))
 const repository = computed(() => repositoryDetail.value || fallbackRepository.value || fallbackRepositories[0])
 
-const fallbackDiscussions = [
-  {
-    id: 'discussion-1',
-    title: 'How are people wiring memory into this repository?',
-    body: 'I am comparing persistent memory options and would like to hear what others are using with this stack.',
-    status: 'ACTIVE',
-    createdAt: '2026-06-12T09:30:00Z',
-  },
-  {
-    id: 'discussion-2',
-    title: 'Release notes worth watching',
-    body: 'The latest branch changed the runtime adapter layer. Has anyone tested migration from the older config?',
-    status: 'ACTIVE',
-    createdAt: '2026-06-10T11:00:00Z',
-  },
-]
-
 async function loadRepository() {
   try {
     repositoryDetail.value = await repositoryApi.detail(repositoryId.value)
@@ -44,9 +27,9 @@ async function loadDiscussions() {
   loading.value = true
   try {
     const data = await discussionApi.list(repositoryId.value)
-    discussions.value = Array.isArray(data) && data.length ? data : fallbackDiscussions
+    discussions.value = Array.isArray(data) ? data : []
   } catch {
-    discussions.value = fallbackDiscussions
+    discussions.value = []
   } finally {
     loading.value = false
   }
@@ -82,6 +65,7 @@ onMounted(loadPage)
 
       <section class="board-list community-post-list title-only">
         <RouterLink
+          v-if="discussions.length"
           v-for="(discussion, index) in discussions"
           :key="discussion.id"
           class="board-row community-post-card"
@@ -96,6 +80,10 @@ onMounted(loadPage)
             </span>
           </div>
         </RouterLink>
+        <article v-else class="empty-state">
+          <h2>아직 discussion이 없습니다</h2>
+          <p>이 레포에 대한 첫 discussion을 작성해보세요.</p>
+        </article>
       </section>
     </main>
   </PublicLayout>
