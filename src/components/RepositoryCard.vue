@@ -1,5 +1,6 @@
 <script setup>
 import { ExternalLink, Star, TrendingUp } from '@lucide/vue'
+import ScoreHelp from '@/components/ScoreHelp.vue'
 
 defineProps({
   repository: {
@@ -49,7 +50,8 @@ function formatNumber(value) {
       </div>
       <span class="velocity">
         <TrendingUp :size="14" />
-        +{{ Math.max(120, Math.round((repository.agentScore || 70) * 13)) }} this week
+        Score {{ repository.agentScore || 0 }}
+        <ScoreHelp />
       </span>
     </div>
 

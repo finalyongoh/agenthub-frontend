@@ -3,6 +3,7 @@ import { BellRing, Bookmark, ChevronLeft, ChevronRight, Search, Star, Trash2 } f
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
+import ScoreHelp from '@/components/ScoreHelp.vue'
 import { isAuthenticated, repositoryApi } from '@/lib/api'
 
 const PAGE_SIZE = 12
@@ -207,7 +208,7 @@ onMounted(() => {
 
             <div class="watchlist-card-side">
               <span><Star :size="16" /> {{ formatNumber(bookmark.repository.stars) }}</span>
-              <span>Score {{ bookmark.repository.agentScore }}</span>
+              <span>Score {{ bookmark.repository.agentScore }} <ScoreHelp /></span>
               <small>Updated {{ formatDate(bookmark.repository.pushedAt) }}</small>
               <button
                 class="remove-watch-button"

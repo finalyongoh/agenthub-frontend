@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import ReportButton from '@/components/ReportButton.vue'
+import ScoreHelp from '@/components/ScoreHelp.vue'
 import { isAuthenticated, repositoryApi } from '@/lib/api'
 import { fallbackRepositories } from '@/lib/mockData'
 
@@ -181,7 +182,7 @@ onMounted(loadDetail)
               <strong><GitBranch :size="18" /> {{ formatNumber(repository.forks) }}</strong>
             </div>
             <div class="metric-card">
-              <span>Agent Score</span>
+              <span class="metric-label-with-help">Agent Score <ScoreHelp /></span>
               <strong>{{ repository.agentScore || 0 }}</strong>
             </div>
           </div>
