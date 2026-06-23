@@ -3,6 +3,7 @@ import { Image as ImageIcon, MessageSquare, Search, SlidersHorizontal, Star, Tre
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
+import ScoreHelp from '@/components/ScoreHelp.vue'
 import { communityApi, isAuthenticated, repositoryApi } from '@/lib/api'
 
 const PAGE_SIZE = 12
@@ -299,6 +300,7 @@ onMounted(() => {
                       <span class="velocity">
                         <TrendingUp :size="14" />
                         Score {{ repository.agentScore }}
+                        <ScoreHelp />
                       </span>
                     </div>
                   </RouterLink>
