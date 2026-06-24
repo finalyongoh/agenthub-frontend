@@ -20,6 +20,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  compact: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const categories = [
@@ -102,7 +106,7 @@ async function submitReport() {
   <div class="report-widget">
     <button
       class="report-trigger"
-      :class="{ 'icon-only': iconOnly }"
+      :class="{ 'icon-only': iconOnly, compact }"
       type="button"
       :title="label"
       :aria-label="label"
@@ -188,6 +192,20 @@ async function submitReport() {
   background: transparent;
   color: var(--text-dim);
   padding: 0;
+}
+
+.report-trigger.compact {
+  gap: 0.32rem;
+  padding: 0.24rem 0.48rem;
+  border-color: rgba(239, 68, 68, 0.2);
+  background: rgba(239, 68, 68, 0.06);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.report-trigger.compact svg {
+  width: 0.82rem;
+  height: 0.82rem;
 }
 
 .report-trigger.icon-only svg {

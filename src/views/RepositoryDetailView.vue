@@ -204,6 +204,7 @@ onMounted(loadDetail)
             target-type="REPOSITORY_ANALYSIS"
             :target-id="repository.analysisId"
             label="분석결과 신고"
+            compact
           />
         </article>
 
