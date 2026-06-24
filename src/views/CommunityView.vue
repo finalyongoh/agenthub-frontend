@@ -33,7 +33,7 @@ onMounted(loadPosts)
       <section v-if="!isAuthenticated" class="login-required-state">
         <h1>로그인이 필요합니다</h1>
         <p>커뮤니티 게시판을 확인하려면 로그인해주세요.</p>
-        <RouterLink class="mini-button accent" to="/login">Sign in</RouterLink>
+        <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
       </section>
 
       <section v-else class="board-toolbar">

@@ -41,8 +41,8 @@ const matchingPosts = computed(() => posts.value.filter((post) => matchesPostKey
 const totalResultCount = computed(() => total.value + matchingPosts.value.length)
 const hasAnyResult = computed(() => repositories.value.length > 0 || matchingPosts.value.length > 0)
 const resultTitle = computed(() => {
-  if (!hasKeyword.value) return 'Search repositories'
-  return `"${keyword.value.trim()}" search results`
+  if (!hasKeyword.value) return '레포 검색'
+  return `"${keyword.value.trim()}" 검색 결과`
 })
 
 function matchesKeyword(repository, value) {
@@ -54,6 +54,7 @@ function matchesKeyword(repository, value) {
     repository.owner,
     repository.name,
     repository.description,
+    repository.descriptionKo,
     repository.readmeSummary,
     repository.language,
     repository.agentCategory,
@@ -91,7 +92,8 @@ function normalizeRepository(repository) {
     owner: repository.owner || ownerFromFullName || 'unknown',
     name: repository.name || nameFromFullName || repository.fullName || 'repository',
     fullName: repository.fullName || `${repository.owner || ownerFromFullName}/${repository.name || nameFromFullName}`,
-    description: repository.description || repository.readmeSummary || 'No repository description yet.',
+    description: repository.description || repository.readmeSummary || '레포 설명이 아직 없습니다.',
+    descriptionKo: repository.descriptionKo || '',
     language: repository.language || '',
     topics,
     stars: Number(repository.stars || 0),
@@ -196,13 +198,13 @@ onMounted(() => {
         <Search :size="34" />
         <h1>로그인이 필요합니다</h1>
         <p>저장소 검색 결과를 확인하려면 로그인해주세요.</p>
-        <RouterLink class="mini-button accent" to="/login">Sign in</RouterLink>
+        <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
       </section>
 
       <template v-else>
         <section class="search-hero">
           <div>
-            <span class="eyebrow">Repository search</span>
+            <span class="eyebrow">레포 검색</span>
             <h1>{{ resultTitle }}</h1>
             <p>
               저장소 이름, 설명, README 요약, 토픽, 언어를 기준으로 AgentHub에 수집된 레포를 찾아볼 수 있습니다.
@@ -210,8 +212,8 @@ onMounted(() => {
           </div>
           <form class="search-page-form" @submit.prevent="submitSearch">
             <Search :size="20" />
-            <input v-model="keyword" type="search" placeholder="Search repositories..." aria-label="Search repositories" />
-            <button class="mini-button accent" type="submit">Search</button>
+            <input v-model="keyword" type="search" placeholder="레포 검색..." aria-label="레포 검색" />
+            <button class="mini-button accent" type="submit">검색</button>
           </form>
         </section>
 
@@ -219,31 +221,31 @@ onMounted(() => {
           <aside class="search-filter-panel">
             <div class="filter-title">
               <SlidersHorizontal :size="18" />
-              <span>Filters</span>
+              <span>필터</span>
             </div>
             <label>
-              Category
+              카테고리
               <select v-model="filters.category" @change="applyFilters">
-                <option value="">All categories</option>
+                <option value="">전체 카테고리</option>
                 <option v-for="category in categories" :key="category.value" :value="category.value">{{ category.label }}</option>
               </select>
             </label>
             <label>
-              Language
+              언어
               <select v-model="filters.language" @change="applyFilters">
-                <option value="">All languages</option>
+                <option value="">전체 언어</option>
                 <option value="Python">Python</option>
                 <option value="Rust">Rust</option>
                 <option value="TypeScript">TypeScript</option>
               </select>
             </label>
             <label>
-              Sort by
+              정렬
               <select v-model="filters.sort" @change="applyFilters">
-                <option value="stars">Most stars</option>
-                <option value="score">Highest agent score</option>
-                <option value="updated">Recently pushed</option>
-                <option value="fetched">Recently collected</option>
+                <option value="stars">스타 많은 순</option>
+                <option value="score">Agent Score 높은 순</option>
+                <option value="updated">최근 변경순</option>
+                <option value="fetched">최근 수집순</option>
               </select>
             </label>
           </aside>
@@ -251,7 +253,7 @@ onMounted(() => {
           <section class="search-results">
             <div class="search-results-heading">
               <div>
-                <h2>{{ loading ? 'Searching...' : `${formatNumber(totalResultCount)} results` }}</h2>
+                <h2>{{ loading ? '검색 중...' : `${formatNumber(totalResultCount)}개 결과` }}</h2>
                 <p v-if="hasKeyword">검색어: {{ keyword.trim() }}</p>
                 <p v-else>검색어를 입력하면 더 좁혀서 볼 수 있습니다.</p>
               </div>
@@ -260,7 +262,7 @@ onMounted(() => {
             <p v-if="error" class="inline-error" role="alert">{{ error }}</p>
 
             <article v-if="loading" class="empty-state" aria-live="polite">
-              <h2>Searching repositories...</h2>
+              <h2>레포를 검색하고 있습니다...</h2>
             </article>
 
             <article v-else-if="!hasAnyResult" class="empty-state">
@@ -272,8 +274,8 @@ onMounted(() => {
             <template v-else>
               <section class="search-result-section">
                 <div class="search-section-heading">
-                  <h3>Repositories</h3>
-                  <span>{{ formatNumber(total) }} results</span>
+                  <h3>레포</h3>
+                  <span>{{ formatNumber(total) }}개 결과</span>
                 </div>
                 <article v-if="!repositories.length" class="search-section-empty">
                   매칭되는 레포가 없습니다.
@@ -291,7 +293,7 @@ onMounted(() => {
                         <h3>{{ repository.fullName }}</h3>
                         <span><Star :size="15" /> {{ formatNumber(repository.stars) }}</span>
                       </div>
-                      <p>{{ repository.description }}</p>
+                      <p>{{ repository.descriptionKo || repository.description }}</p>
                       <div class="tag-row">
                         <span v-if="repository.language" class="tag">{{ repository.language }}</span>
                         <span v-if="repository.agentCategory" class="tag">{{ repository.agentCategory }}</span>
@@ -299,7 +301,7 @@ onMounted(() => {
                       </div>
                       <span class="velocity">
                         <TrendingUp :size="14" />
-                        Score {{ repository.agentScore }}
+                        Agent Score {{ repository.agentScore }}
                         <ScoreHelp />
                       </span>
                     </div>
@@ -309,8 +311,8 @@ onMounted(() => {
 
               <section class="search-result-section">
                 <div class="search-section-heading">
-                  <h3>Community posts</h3>
-                  <span>{{ formatNumber(matchingPosts.length) }} results</span>
+                  <h3>커뮤니티 게시글</h3>
+                  <span>{{ formatNumber(matchingPosts.length) }}개 결과</span>
                 </div>
                 <article v-if="!matchingPosts.length" class="search-section-empty">
                   매칭되는 게시글이 없습니다.
@@ -328,11 +330,11 @@ onMounted(() => {
                     <div class="search-result-body">
                       <div class="search-result-title">
                         <h3>{{ post.title }}</h3>
-                        <span v-if="post.hasImage"><ImageIcon :size="15" /> Image</span>
+                        <span v-if="post.hasImage"><ImageIcon :size="15" /> 이미지</span>
                       </div>
                       <p>{{ post.body }}</p>
                       <span class="community-post-meta">
-                        General · {{ post.status }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}
+                        일반 · {{ post.status }} · {{ post.createdAt?.slice(0, 10) || '오늘' }}
                       </span>
                     </div>
                   </RouterLink>
@@ -341,11 +343,11 @@ onMounted(() => {
 
               <nav v-if="totalPages > 1" class="pagination-bar" aria-label="Search result pages">
                 <button class="mini-button" type="button" :disabled="page === 1 || loading" @click="goToPage(page - 1)">
-                  Previous
+                  이전
                 </button>
                 <span>{{ page }} / {{ totalPages }}</span>
                 <button class="mini-button" type="button" :disabled="page === totalPages || loading" @click="goToPage(page + 1)">
-                  Next
+                  다음
                 </button>
               </nav>
             </template>

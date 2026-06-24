@@ -39,7 +39,7 @@ function formatNumber(value) {
       </a>
     </div>
 
-    <p class="repo-description">{{ repository.description }}</p>
+    <p class="repo-description">{{ repository.descriptionKo || repository.description }}</p>
 
     <div class="repo-divider"></div>
 

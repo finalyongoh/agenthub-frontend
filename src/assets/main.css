@@ -2145,6 +2145,29 @@ kbd {
   line-height: 1.65;
 }
 
+.repository-about {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.text-toggle-button {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+}
+
+.text-toggle-button:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .explore-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.55fr);

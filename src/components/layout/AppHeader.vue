@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
 
     <form class="top-search" @submit.prevent="submitSearch">
       <Search :size="18" />
-      <input v-model="search" type="search" placeholder="Search" aria-label="Search repositories" />
+      <input v-model="search" type="search" placeholder="검색" aria-label="레포 검색" />
     </form>
 
     <div class="header-actions">
@@ -98,10 +98,10 @@ onBeforeUnmount(() => {
         </RouterLink>
         <button class="nav-cta logout-button" type="button" @click="logout">
           <LogOut :size="16" />
-          Log out
+          로그아웃
         </button>
       </template>
-      <RouterLink v-else class="nav-cta" to="/login">Sign in</RouterLink>
+      <RouterLink v-else class="nav-cta" to="/login">로그인</RouterLink>
     </div>
   </header>
 </template>

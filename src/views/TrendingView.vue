@@ -80,7 +80,8 @@ function normalizeRepository(repository) {
     owner: repository.owner || ownerFromFullName || 'unknown',
     name: repository.name || nameFromFullName || repository.fullName || 'repository',
     fullName: repository.fullName || `${repository.owner || ownerFromFullName}/${repository.name || nameFromFullName}`,
-    description: repository.description || repository.readmeSummary || 'No repository description yet.',
+    description: repository.description || repository.readmeSummary || '레포 설명이 아직 없습니다.',
+    descriptionKo: repository.descriptionKo || '',
     language: repository.language || '',
     topics,
     stars: Number(repository.stars || 0),
@@ -185,7 +186,7 @@ onMounted(() => {
       <section v-if="!isAuthenticated" class="login-required-state">
         <h1>로그인이 필요합니다</h1>
         <p>Trending 저장소와 분석 정보를 확인하려면 로그인해주세요.</p>
-        <RouterLink class="mini-button accent" to="/login">Sign in</RouterLink>
+        <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
       </section>
 
       <section v-else class="explore-layout">
@@ -197,10 +198,10 @@ onMounted(() => {
           >
             <div class="trend-card-label">
               <TrendingUp :size="18" />
-              Featured today
+              오늘의 주목 레포
             </div>
             <h2>{{ featuredRepository.owner }} / {{ featuredRepository.name }}</h2>
-            <p>{{ featuredRepository.description }}</p>
+            <p>{{ featuredRepository.descriptionKo || featuredRepository.description }}</p>
             <div class="trend-meta-row">
               <span><Star :size="16" /> {{ formatNumber(featuredRepository.stars) }}</span>
               <span class="score-meta">Score {{ featuredRepository.agentScore }}</span>
@@ -209,7 +210,7 @@ onMounted(() => {
             </div>
           </RouterLink>
           <article v-else class="empty-state">
-            <h2>{{ loading ? 'Collecting repositories...' : '수집된 레포가 아직 없습니다' }}</h2>
+            <h2>{{ loading ? '레포를 수집하고 있습니다...' : '수집된 레포가 아직 없습니다' }}</h2>
             <p>
               수집된 레포가 아직 없습니다.
             </p>
@@ -217,14 +218,14 @@ onMounted(() => {
 
           <article class="topic-card">
             <div>
-              <p class="trend-card-label">Popular topic</p>
+              <p class="trend-card-label">인기 토픽</p>
               <h2>Agent runtime infrastructure</h2>
               <p>
-                Lightweight orchestration, local retrieval, and protocol adapters are becoming the connective tissue for AI products.
+                가벼운 오케스트레이션, 로컬 검색, 프로토콜 어댑터가 AI 제품을 연결하는 핵심 인프라로 자리 잡고 있습니다.
               </p>
             </div>
             <RouterLink class="topic-link" to="/weeklyreport">
-              Read weekly report
+              Weekly report 보기
               <ChevronRight :size="18" />
             </RouterLink>
           </article>
@@ -242,15 +243,15 @@ onMounted(() => {
                   <h2>{{ repository.owner }} / {{ repository.name }}</h2>
                   <span><Star :size="15" /> {{ formatNumber(repository.stars) }}</span>
                 </div>
-                <p>{{ repository.description }}</p>
+                <p>{{ repository.descriptionKo || repository.description }}</p>
                 <div class="tag-row">
                   <span v-if="repository.language" class="tag">{{ repository.language }}</span>
                   <span v-for="topic in repository.topics?.slice(0, 4)" :key="topic" class="tag">{{ topic }}</span>
                 </div>
                 <div class="explore-repo-footer">
-                  <span><CalendarDays :size="15" /> Updated this week</span>
+                  <span><CalendarDays :size="15" /> 이번 주 업데이트</span>
                   <span class="score-meta">Score {{ repository.agentScore }}</span>
-                  <span><TrendingUp :size="15" /> +{{ weeklyVelocity(repository) }} this week</span>
+                  <span><TrendingUp :size="15" /> 이번 주 +{{ weeklyVelocity(repository) }}</span>
                 </div>
               </div>
             </RouterLink>
@@ -318,12 +319,12 @@ onMounted(() => {
           </section>
 
           <section class="brief-card">
-            <p class="trend-card-label">Batch collection</p>
-            <h2>{{ loading ? 'Syncing repositories' : `${formatNumber(totalRepositories)} collected repos` }}</h2>
+            <p class="trend-card-label">Batch 수집</p>
+            <h2>{{ loading ? '레포 수집 중' : `${formatNumber(totalRepositories)}개 레포 수집됨` }}</h2>
             <p>
-              {{ apiError || 'Daily Spring Batch results are loaded directly from the repository API.' }}
+              {{ apiError || '매일 실행되는 Spring Batch 수집 결과를 레포 API에서 바로 불러옵니다.' }}
             </p>
-            <RouterLink class="wide-link" to="/weeklyreport">Open collection</RouterLink>
+            <RouterLink class="wide-link" to="/weeklyreport">수집 리포트 보기</RouterLink>
           </section>
         </aside>
       </section>
