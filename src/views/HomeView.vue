@@ -58,19 +58,19 @@ onMounted(loadRepositories)
   <PublicLayout>
     <main class="home-main">
       <section class="hero-section">
-        <h1>Discover the fastest-growing AI repositories</h1>
-        <p>Real-time analytics and intelligence on the open-source AI ecosystem. Track trending models, frameworks, and datasets.</p>
+        <h1>빠르게 성장하는 AI 레포를 발견하세요</h1>
+        <p>오픈소스 AI 생태계의 흐름을 실시간으로 분석하고, 주목받는 모델·프레임워크·데이터셋을 한눈에 확인하세요.</p>
 
         <form class="command-search" @submit.prevent="search">
           <Search :size="24" />
-          <input v-model="query" type="search" placeholder="Search repos, users, or topics..." />
+          <input v-model="query" type="search" placeholder="레포, 사용자, 토픽 검색..." />
           <kbd>Enter</kbd>
         </form>
 
-        <div class="popular-topics" aria-label="Popular topics">
-          <span>Popular:</span>
+        <div class="popular-topics" aria-label="인기 토픽">
+          <span>인기 토픽:</span>
           <button type="button" @click="openTopic('LLM')">LLM</button>
-          <button type="button" @click="openTopic('Agentic Frameworks')">Agentic Frameworks</button>
+          <button type="button" @click="openTopic('Agentic Frameworks')">Agent Framework</button>
           <button type="button" @click="openTopic('RAG')">RAG</button>
           <button type="button" @click="openTopic('Datasets')">Datasets</button>
         </div>
@@ -79,14 +79,14 @@ onMounted(loadRepositories)
       <section class="content-grid">
         <div class="main-column">
           <div class="section-title">
-            <h2><Flame :size="26" /> Weekly Trending</h2>
-            <RouterLink to="/trending?page=1">View all →</RouterLink>
+            <h2><Flame :size="26" /> 주간 트렌딩</h2>
+            <RouterLink to="/trending?page=1">전체 보기 →</RouterLink>
           </div>
 
           <section v-if="!isAuthenticated" class="empty-state">
             <h2>로그인이 필요합니다</h2>
             <p>실시간 트렌딩 레포와 검색 기능을 사용하려면 로그인해주세요.</p>
-            <RouterLink class="mini-button accent" to="/login">Sign in</RouterLink>
+            <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
           </section>
 
           <section v-else-if="loading" class="empty-state">
@@ -108,7 +108,7 @@ onMounted(loadRepositories)
           </div>
 
           <div class="section-title lower">
-            <h2><Rocket :size="26" /> Exploding Now</h2>
+            <h2><Rocket :size="26" /> 빠르게 떠오르는 레포</h2>
           </div>
 
           <div v-if="explodingNow.length" class="ranking-list">
@@ -130,24 +130,24 @@ onMounted(loadRepositories)
           <article class="brief-card">
             <div class="brief-title">
               <Sparkles :size="22" />
-              <strong>Intelligence Brief</strong>
+              <strong>인사이트 브리프</strong>
             </div>
             <p>
-              This week shows a massive pivot towards on-device SLMs. Rust-based inference engines grew by 42% in collective stars, while monolithic model stacks slowed.
+              이번 주에는 온디바이스 SLM과 경량 추론 도구에 대한 관심이 두드러집니다. AgentHub는 수집된 레포의 변화와 신호를 바탕으로 흐름을 요약합니다.
             </p>
           </article>
 
           <article class="brief-card">
-            <h2><Radar :size="22" /> Weekly Preview</h2>
+            <h2><Radar :size="22" /> 주간 미리보기</h2>
             <div class="radar-item">
-              <strong>Meta Llama 3.1 tooling</strong>
-              <span>Community fine-tuning scripts emerging rapidly.</span>
+              <strong>AI 도구 생태계</strong>
+              <span>프레임워크, 에이전트, RAG 도구의 최신 변화를 추적합니다.</span>
             </div>
             <div class="radar-item">
-              <strong>Ollama v0.2 Release</strong>
-              <span>Spike in ecosystem plugins following concurrency update.</span>
+              <strong>레포 변화 신호</strong>
+              <span>스타, 최근 업데이트, Agent Score를 함께 확인할 수 있습니다.</span>
             </div>
-            <RouterLink class="wide-link" to="/weeklyreport">Read Weekly Report</RouterLink>
+            <RouterLink class="wide-link" to="/weeklyreport">주간 리포트 보기</RouterLink>
           </article>
         </aside>
       </section>

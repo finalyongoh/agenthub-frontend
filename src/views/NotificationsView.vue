@@ -89,12 +89,12 @@ onMounted(loadNotifications)
     <main class="page-shell">
       <section class="notification-panel">
         <div class="section-title notification-heading">
-          <h2><CheckCheck :size="22" /> Recent notifications</h2>
+          <h2><CheckCheck :size="22" /> 최근 알림</h2>
           <div class="notification-actions">
             <span class="hero-stat compact-stat">
               <BellRing :size="18" />
               <strong>{{ count }}</strong>
-              <span>Unread</span>
+              <span>읽지 않음</span>
             </span>
             <button v-if="count" class="ghost-button" type="button" @click="markAllRead">모두 읽음</button>
           </div>

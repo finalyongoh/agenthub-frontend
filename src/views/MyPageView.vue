@@ -86,17 +86,17 @@ onMounted(loadMyPage)
         <RouterLink class="mypage-stat-card" to="/watchlist">
           <Bookmark :size="22" />
           <strong>{{ loading ? '—' : bookmarkTotal }}</strong>
-          <span>Saved repositories</span>
+          <span>저장한 레포</span>
         </RouterLink>
         <RouterLink class="mypage-stat-card" to="/community">
           <FileText :size="22" />
           <strong>{{ loading ? '—' : myPosts.length }}</strong>
-          <span>Community posts</span>
+          <span>작성한 게시글</span>
         </RouterLink>
         <RouterLink class="mypage-stat-card" to="/notifications">
           <Bell :size="22" />
           <strong>{{ loading ? '—' : unreadCount }}</strong>
-          <span>Unread notifications</span>
+          <span>읽지 않은 알림</span>
         </RouterLink>
       </section>
 

@@ -23,7 +23,7 @@ const sortedBookmarks = computed(() => {
   const keyword = search.value.trim().toLowerCase()
   const filtered = keyword
     ? bookmarks.value.filter(({ repository }) =>
-        [repository.fullName, repository.description, repository.language, ...(repository.topics || [])]
+        [repository.fullName, repository.description, repository.descriptionKo, repository.language, ...(repository.topics || [])]
           .filter(Boolean)
           .some((value) => String(value).toLowerCase().includes(keyword)),
       )
@@ -49,8 +49,8 @@ function formatNumber(value = 0) {
 }
 
 function formatDate(value) {
-  if (!value) return 'No recent activity'
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value))
+  if (!value) return '최근 활동 없음'
+  return new Intl.DateTimeFormat('ko-KR', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value))
 }
 
 async function loadBookmarks() {
@@ -134,9 +134,9 @@ onMounted(() => {
     <main class="page-shell watchlist-shell">
       <section v-if="!isAuthenticated" class="login-required-state">
         <Bookmark :size="34" />
-        <h1>Sign in to use your watchlist</h1>
-        <p>Save repositories you care about and receive notifications when their tracked signals change.</p>
-        <RouterLink class="mini-button accent" to="/login">Sign in</RouterLink>
+        <h1>Watchlist를 사용하려면 로그인이 필요합니다</h1>
+        <p>관심 있는 레포를 저장하고 주요 변화가 생기면 알림으로 받아보세요.</p>
+        <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
       </section>
 
       <template v-else>
@@ -144,9 +144,9 @@ onMounted(() => {
           <div>
             <div class="section-title watchlist-title">
               <h2><Bookmark :size="22" /> Watchlist</h2>
-              <span>{{ total }} repositories</span>
+              <span>{{ total }}개 레포</span>
             </div>
-            <p>Changes to repositories saved here are reflected in your notifications.</p>
+            <p>여기에 저장한 레포의 변경 사항은 알림에 반영됩니다.</p>
           </div>
 
           <div class="watchlist-controls">
@@ -155,16 +155,16 @@ onMounted(() => {
               <input
                 v-model="search"
                 type="search"
-                placeholder="Filter this page"
-                aria-label="Filter watchlist"
+                placeholder="이 페이지에서 필터링"
+                aria-label="Watchlist 필터링"
                 @input="updateRoute(1)"
               />
             </label>
             <select v-model="sort" aria-label="Sort watchlist" @change="updateRoute(1)">
-              <option value="saved">Recently saved</option>
-              <option value="updated">Recently updated</option>
-              <option value="stars">Most stars</option>
-              <option value="score">Highest agent score</option>
+              <option value="saved">최근 저장순</option>
+              <option value="updated">최근 업데이트순</option>
+              <option value="stars">Stars 많은 순</option>
+              <option value="score">Agent Score 높은 순</option>
             </select>
           </div>
         </section>
@@ -172,20 +172,20 @@ onMounted(() => {
         <p v-if="error" class="inline-error" role="alert">{{ error }}</p>
 
         <section v-if="loading" class="empty-state" aria-live="polite">
-          <h2>Loading watchlist...</h2>
+          <h2>Watchlist를 불러오는 중입니다...</h2>
         </section>
 
         <section v-else-if="!bookmarks.length" class="empty-state">
           <Bookmark :size="32" />
-          <h2>Your watchlist is empty</h2>
-          <p>Bookmark repositories from Trending or a repository detail page to track them here.</p>
-          <RouterLink class="mini-button accent" to="/trending">Explore repositories</RouterLink>
+          <h2>Watchlist가 비어 있습니다</h2>
+          <p>Trending이나 레포 상세 페이지에서 관심 레포를 저장해보세요.</p>
+          <RouterLink class="mini-button accent" to="/trending">레포 둘러보기</RouterLink>
         </section>
 
         <section v-else-if="!sortedBookmarks.length" class="empty-state">
           <Search :size="32" />
-          <h2>No matching repositories</h2>
-          <p>Try another repository name, language, or topic.</p>
+          <h2>매칭되는 레포가 없습니다</h2>
+          <p>다른 레포 이름, 언어, 토픽으로 다시 검색해보세요.</p>
         </section>
 
         <section v-else class="watchlist-grid" aria-label="Bookmarked repositories">
@@ -195,10 +195,10 @@ onMounted(() => {
                 <RouterLink :to="`/repositories/${bookmark.repository.id}`">
                   {{ bookmark.repository.fullName }}
                 </RouterLink>
-                <span class="watch-status"><BellRing :size="14" /> Tracking</span>
+                <span class="watch-status"><BellRing :size="14" /> 추적 중</span>
               </div>
 
-              <p>{{ bookmark.repository.description || 'No repository description is available.' }}</p>
+              <p>{{ bookmark.repository.descriptionKo || bookmark.repository.description || '레포 설명이 없습니다.' }}</p>
 
               <div class="tag-row">
                 <span v-if="bookmark.repository.language" class="tag">{{ bookmark.repository.language }}</span>
@@ -209,7 +209,7 @@ onMounted(() => {
             <div class="watchlist-card-side">
               <span><Star :size="16" /> {{ formatNumber(bookmark.repository.stars) }}</span>
               <span>Score {{ bookmark.repository.agentScore }} <ScoreHelp /></span>
-              <small>Updated {{ formatDate(bookmark.repository.pushedAt) }}</small>
+              <small>업데이트 {{ formatDate(bookmark.repository.pushedAt) }}</small>
               <button
                 class="remove-watch-button"
                 type="button"
