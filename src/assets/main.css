@@ -413,9 +413,18 @@ option {
 }
 
 .hero-section h1 {
-  max-width: 860px;
+  display: grid;
+  gap: 0.08em;
+  max-width: min(1120px, 100%);
   font-family: var(--font-sans);
+  font-size: clamp(3.3rem, 6.4vw, 5.4rem);
   font-weight: 800;
+  line-height: 1.08;
+  word-break: keep-all;
+}
+
+.hero-section h1 span {
+  display: block;
 }
 
 .hero-section p,
@@ -705,6 +714,7 @@ kbd {
 
 .brief-title {
   justify-content: flex-start;
+  margin-bottom: 20px;
 }
 
 .repo-head h3,
