@@ -4,20 +4,69 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import RepositoryCard from '@/components/RepositoryCard.vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { isAuthenticated, repositoryApi } from '@/lib/api'
+import { repositoryApi, trendReportApi } from '@/lib/api'
 
 const router = useRouter()
 const query = ref('')
 const repositories = ref([])
+const weeklyReport = ref(null)
 const loading = ref(false)
 const error = ref('')
 
 const weeklyTrending = computed(() => repositories.value.slice(0, 2))
 const explodingNow = computed(() => repositories.value.slice(2, 4))
+const reportContent = computed(() => weeklyReport.value?.content || {})
+const reportRepositories = computed(() => (Array.isArray(reportContent.value.repositories) ? reportContent.value.repositories : []))
+const trendSignals = computed(() => (Array.isArray(reportContent.value.trend_signals) ? reportContent.value.trend_signals : []))
+const featuredReportRepositories = computed(() => {
+  const featured = Array.isArray(reportContent.value.featured_repositories) ? reportContent.value.featured_repositories : []
+
+  return featured
+    .map((item) => {
+      const repositoryId = stringValue(item?.repository_id || item?.repositoryId || item?.id)
+      const source =
+        reportRepositories.value.find((repo) => stringValue(repo.repository_id || repo.repositoryId || repo.id) === repositoryId) || item
+
+      return {
+        id: repositoryId,
+        name: textValue(source.full_name || source.fullName || source.name) || 'AI agent repository',
+        reason: textValue(item?.reason || source.summary || source.description) || '주간 리포트에서 주목할 만한 변화로 선정됐습니다.',
+      }
+    })
+    .filter((item) => item.id || item.name)
+})
+const insightBrief = computed(() => {
+  return (
+    textValue(reportContent.value.executive_summary) ||
+    textValue(reportContent.value.summary) ||
+    '최신 weekly report가 생성되면 수집된 레포의 변화와 신호를 바탕으로 이번 주 흐름을 요약합니다.'
+  )
+})
+const previewSignals = computed(() => {
+  const signals = trendSignals.value.slice(0, 2).map((signal) => ({
+    title: textValue(signal.title || signal.label || signal.name) || '주간 변화 신호',
+    body: textValue(signal.summary || signal.description || signal.reason) || '수집된 레포 지표를 기반으로 변화를 추적합니다.',
+  }))
+
+  if (signals.length) return signals
+
+  return [
+    {
+      title: featuredReportRepositories.value[0]?.name || 'AI 도구 생태계',
+      body: featuredReportRepositories.value[0]?.reason || '프레임워크, 에이전트, RAG 도구의 최신 변화를 추적합니다.',
+    },
+    {
+      title: '레포 변화 신호',
+      body: '스타, 최근 업데이트, Agent Score를 함께 확인할 수 있습니다.',
+    },
+  ]
+})
+const topicButtons = computed(() => {
+  const topics = repositories.value.flatMap((repo) => repo.topics || [])
+  return [...new Set(['LLM', 'Agent Framework', 'RAG', ...topics])].slice(0, 4)
+})
 
 async function loadRepositories() {
-  if (!isAuthenticated.value) return
-
   loading.value = true
   error.value = ''
   try {
@@ -36,6 +85,22 @@ async function loadRepositories() {
   }
 }
 
+async function loadWeeklyReport() {
+  try {
+    weeklyReport.value = await trendReportApi.latest()
+  } catch {
+    weeklyReport.value = null
+  }
+}
+
+function textValue(value) {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function stringValue(value) {
+  return value == null ? '' : String(value)
+}
+
 function search() {
   const keyword = query.value.trim()
   router.push({
@@ -51,7 +116,10 @@ function openTopic(keyword) {
   })
 }
 
-onMounted(loadRepositories)
+onMounted(() => {
+  loadRepositories()
+  loadWeeklyReport()
+})
 </script>
 
 <template>
@@ -72,10 +140,7 @@ onMounted(loadRepositories)
 
         <div class="popular-topics" aria-label="인기 토픽">
           <span>인기 토픽:</span>
-          <button type="button" @click="openTopic('LLM')">LLM</button>
-          <button type="button" @click="openTopic('Agentic Frameworks')">Agent Framework</button>
-          <button type="button" @click="openTopic('RAG')">RAG</button>
-          <button type="button" @click="openTopic('Datasets')">Datasets</button>
+          <button v-for="topic in topicButtons" :key="topic" type="button" @click="openTopic(topic)">{{ topic }}</button>
         </div>
       </section>
 
@@ -86,13 +151,7 @@ onMounted(loadRepositories)
             <RouterLink to="/trending?page=1">전체 보기 →</RouterLink>
           </div>
 
-          <section v-if="!isAuthenticated" class="empty-state">
-            <h2>로그인이 필요합니다</h2>
-            <p>실시간 트렌딩 레포와 검색 기능을 사용하려면 로그인해주세요.</p>
-            <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
-          </section>
-
-          <section v-else-if="loading" class="empty-state">
+          <section v-if="loading" class="empty-state">
             <h2>레포지토리를 불러오는 중입니다.</h2>
           </section>
 
@@ -135,20 +194,14 @@ onMounted(loadRepositories)
               <Sparkles :size="22" />
               <strong>인사이트 브리프</strong>
             </div>
-            <p>
-              이번 주에는 온디바이스 SLM과 경량 추론 도구에 대한 관심이 두드러집니다. AgentHub는 수집된 레포의 변화와 신호를 바탕으로 흐름을 요약합니다.
-            </p>
+            <p>{{ insightBrief }}</p>
           </article>
 
           <article class="brief-card">
             <h2><Radar :size="22" /> 주간 미리보기</h2>
-            <div class="radar-item">
-              <strong>AI 도구 생태계</strong>
-              <span>프레임워크, 에이전트, RAG 도구의 최신 변화를 추적합니다.</span>
-            </div>
-            <div class="radar-item">
-              <strong>레포 변화 신호</strong>
-              <span>스타, 최근 업데이트, Agent Score를 함께 확인할 수 있습니다.</span>
+            <div v-for="signal in previewSignals" :key="signal.title" class="radar-item">
+              <strong>{{ signal.title }}</strong>
+              <span>{{ signal.body }}</span>
             </div>
             <RouterLink class="wide-link" to="/weeklyreport">주간 리포트 보기</RouterLink>
           </article>
