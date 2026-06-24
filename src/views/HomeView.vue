@@ -59,8 +59,8 @@ onMounted(loadRepositories)
     <main class="home-main">
       <section class="hero-section">
         <h1>
-          <span>빠르게 성장하는 AI 레포를</span>
-          <span>발견하세요</span>
+          <span>빠르게 성장하는</span>
+          <span>AI agent를 발견하세요</span>
         </h1>
         <p>오픈소스 AI 생태계의 흐름을 실시간으로 분석하고, 주목받는 모델·프레임워크·데이터셋을 한눈에 확인하세요.</p>
 

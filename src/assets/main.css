@@ -417,7 +417,12 @@ option {
   gap: 0.08em;
   max-width: min(1120px, 100%);
   font-size: clamp(3.3rem, 6.4vw, 5.4rem);
+  font-weight: 900;
   line-height: 1.08;
+  text-shadow:
+    0.012em 0 0 currentColor,
+    -0.012em 0 0 currentColor,
+    0 0.012em 0 currentColor;
   word-break: keep-all;
 }
 
