@@ -1111,14 +1111,41 @@ kbd {
 
 .sidebar-filter {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
   width: 100%;
   min-width: 0;
+}
+
+.sidebar-filter .filter-section {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-filter .filter-section-main {
+  grid-template-columns: 128px minmax(0, 1fr);
+}
+
+.sidebar-filter .filter-section-main select:last-child {
+  grid-column: 2;
 }
 
 .sidebar-filter select {
   width: 100%;
   min-width: 0;
+}
+
+.sidebar-filter .sort-field {
+  color: var(--text-soft);
+}
+
+.sidebar-filter .sort-field > .filter-title {
+  margin: 0;
+}
+
+.sidebar-filter .filter-title {
+  white-space: nowrap;
 }
 
 .filter-title {
@@ -2209,6 +2236,12 @@ kbd {
   font-size: 0.88rem;
 }
 
+.trend-meta-row .score-meta,
+.explore-repo-footer .score-meta {
+  color: var(--accent);
+  font-weight: 800;
+}
+
 .topic-card {
   display: flex;
   align-items: center;
@@ -3008,6 +3041,22 @@ kbd {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
   gap: 28px;
+  align-items: start;
+}
+
+.repository-detail-grid > .detail-panel {
+  align-self: start;
+}
+
+.analysis-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.analysis-actions .analysis-state {
+  margin: 0;
 }
 
 .metric-card strong {

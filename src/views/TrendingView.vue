@@ -1,5 +1,5 @@
 <script setup>
-import { CalendarDays, ChevronRight, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
+import { ArrowUpDown, CalendarDays, ChevronRight, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
@@ -31,12 +31,29 @@ const categories = [
   { label: 'Workflow agent', value: 'workflow-agent' },
 ]
 const popularTopics = categories.slice(0, 6)
+const sortOptions = [
+  { label: 'Score 높은 순', sort: 'score', order: 'desc' },
+  { label: '최근 변경순', sort: 'updated', order: 'desc' },
+  { label: '최근 수집순', sort: 'fetched', order: 'desc' },
+  { label: 'Stars 많은 순', sort: 'stars', order: 'desc' },
+  { label: 'Stars 적은 순', sort: 'stars', order: 'asc' },
+]
 
 const featuredRepository = computed(() => repositories.value[0])
 const feedRepositories = computed(() => repositories.value.slice(1))
 const totalPages = computed(() => Math.max(1, Math.ceil(totalRepositories.value / pageSize.value)))
 const canGoPrevious = computed(() => currentPage.value > 1 && !loading.value)
 const canGoNext = computed(() => currentPage.value < totalPages.value && !loading.value)
+const sortSelection = computed({
+  get() {
+    return `${filters.sort}:${filters.order}`
+  },
+  set(value) {
+    const [sort, order] = String(value).split(':')
+    filters.sort = sort || 'stars'
+    filters.order = order || 'desc'
+  },
+})
 
 function formatNumber(value) {
   if (!value) return '0'
@@ -186,6 +203,7 @@ onMounted(() => {
             <p>{{ featuredRepository.description }}</p>
             <div class="trend-meta-row">
               <span><Star :size="16" /> {{ formatNumber(featuredRepository.stars) }}</span>
+              <span class="score-meta">Score {{ featuredRepository.agentScore }}</span>
               <span v-if="featuredRepository.language">{{ featuredRepository.language }}</span>
               <span>{{ categoryLabel(featuredRepository.agentCategory) }}</span>
             </div>
@@ -231,6 +249,7 @@ onMounted(() => {
                 </div>
                 <div class="explore-repo-footer">
                   <span><CalendarDays :size="15" /> Updated this week</span>
+                  <span class="score-meta">Score {{ repository.agentScore }}</span>
                   <span><TrendingUp :size="15" /> +{{ weeklyVelocity(repository) }} this week</span>
                 </div>
               </div>
@@ -250,20 +269,37 @@ onMounted(() => {
 
         <aside class="explore-sidebar">
           <div class="filter-bar compact-filter sidebar-filter">
-            <div class="filter-title">
-              <SlidersHorizontal :size="18" />
-              <span>Filters</span>
+            <div class="filter-section filter-section-main">
+              <div class="filter-title">
+                <SlidersHorizontal :size="18" />
+                <span>Filters</span>
+              </div>
+              <select v-model="filters.category" @change="resetAndLoad">
+                <option value="">All categories</option>
+                <option v-for="category in categories" :key="category.value" :value="category.value">{{ category.label }}</option>
+              </select>
+              <select v-model="filters.language" @change="resetAndLoad">
+                <option value="">All languages</option>
+                <option value="Python">Python</option>
+                <option value="Rust">Rust</option>
+                <option value="TypeScript">TypeScript</option>
+              </select>
             </div>
-            <select v-model="filters.category" @change="resetAndLoad">
-              <option value="">All categories</option>
-              <option v-for="category in categories" :key="category.value" :value="category.value">{{ category.label }}</option>
-            </select>
-            <select v-model="filters.language" @change="resetAndLoad">
-              <option value="">All languages</option>
-              <option value="Python">Python</option>
-              <option value="Rust">Rust</option>
-              <option value="TypeScript">TypeScript</option>
-            </select>
+            <label class="filter-section sort-field">
+              <span class="filter-title">
+                <ArrowUpDown :size="18" />
+                <span>Sort</span>
+              </span>
+              <select v-model="sortSelection" class="sort-select" @change="resetAndLoad">
+                <option
+                  v-for="option in sortOptions"
+                  :key="`${option.sort}:${option.order}`"
+                  :value="`${option.sort}:${option.order}`"
+                >
+                  {{ option.label }}
+                </option>
+              </select>
+            </label>
           </div>
 
           <section class="brief-card">
