@@ -195,17 +195,19 @@ onMounted(loadDetail)
             <p v-else>No README summary is available yet.</p>
           </div>
 
-          <p class="analysis-state">
-            Analysis status:
-            {{ loading ? 'loading' : analysisState || repository.analysisStatus || (repository.hasAnalysis ? 'ready' : 'not requested') }}
-          </p>
-          <ReportButton
-            v-if="repository.analysisId"
-            target-type="REPOSITORY_ANALYSIS"
-            :target-id="repository.analysisId"
-            label="분석결과 신고"
-            compact
-          />
+          <div class="analysis-actions">
+            <p class="analysis-state">
+              Analysis status:
+              {{ loading ? 'loading' : analysisState || repository.analysisStatus || (repository.hasAnalysis ? 'ready' : 'not requested') }}
+            </p>
+            <ReportButton
+              v-if="repository.analysisId"
+              target-type="REPOSITORY_ANALYSIS"
+              :target-id="repository.analysisId"
+              label="분석결과 신고"
+              compact
+            />
+          </div>
         </article>
 
         <aside class="detail-panel">
