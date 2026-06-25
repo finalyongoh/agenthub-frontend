@@ -71,7 +71,14 @@ onBeforeUnmount(clearImage)
         Back to discussions
       </RouterLink>
 
-      <form class="community-composer write-panel" @submit.prevent="submit">
+      <section v-if="!isAuthenticated" class="login-required-state">
+        <Send :size="34" />
+        <h1>로그인이 필요합니다</h1>
+        <p>레포 discussion을 작성하려면 로그인해주세요.</p>
+        <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
+      </section>
+
+      <form v-else class="community-composer write-panel" @submit.prevent="submit">
         <div class="section-title composer-title">
           <h2>New repository discussion</h2>
         </div>

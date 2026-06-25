@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { CalendarDays, ChartLine, Flame, GitBranch, Sparkles, TrendingUp } from '@lucide/vue'
 import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { trendReportApi } from '@/lib/api'
+import { isAuthenticated, trendReportApi } from '@/lib/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -45,6 +45,11 @@ function signalValue(signal) {
 }
 
 onMounted(async () => {
+  if (!isAuthenticated.value) {
+    loading.value = false
+    return
+  }
+
   try {
     const [latest, archive] = await Promise.all([
       trendReportApi.latest(),
@@ -92,7 +97,14 @@ function selectReport(selectedReport) {
 <template>
   <PublicLayout>
     <main class="report-shell">
-      <article v-if="loading" class="report-article">
+      <section v-if="!isAuthenticated" class="login-required-state">
+        <Sparkles :size="34" />
+        <h1>로그인이 필요합니다</h1>
+        <p>Weekly report와 수집된 레포의 변화 신호를 확인하려면 로그인해주세요.</p>
+        <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
+      </section>
+
+      <article v-else-if="loading" class="report-article">
         <p>Generating the signal desk…</p>
       </article>
 

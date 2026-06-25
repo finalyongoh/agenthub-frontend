@@ -39,7 +39,7 @@ const currentAnalysisStatus = computed(() => {
   return analysisState.value || analysis.value?.status || repository.value?.analysisStatus || (repository.value?.hasAnalysis ? '준비됨' : '요청 전')
 })
 const analysisStatusLabel = computed(() => formatAnalysisStatus(currentAnalysisStatus.value))
-const isAnalysisBusy = computed(() => isActiveAnalysisStatus(currentAnalysisStatus.value))
+const isAnalysisBusy = computed(() => ['PROCESSING', 'RUNNING', 'IN_PROGRESS'].includes(String(currentAnalysisStatus.value || '').toUpperCase()))
 const parsedAnalysisResult = computed(() => {
   if (!analysis.value?.resultJson) return null
   try {
@@ -361,7 +361,7 @@ function formatAnalysisStatus(status) {
   const normalized = String(status || '').toUpperCase()
   if (['COMPLETED', 'COMPLETED_WITH_LIMITATIONS'].includes(normalized)) return '분석 완료'
   if (['PROCESSING', 'RUNNING', 'IN_PROGRESS'].includes(normalized)) return '분석 중'
-  if (['PENDING', 'QUEUED', 'REQUESTED'].includes(normalized)) return '분석 대기 중'
+  if (['PENDING', 'QUEUED', 'REQUESTED'].includes(normalized)) return '분석 필요'
   if (normalized === 'FAILED') return '분석 실패'
   if (normalized === 'UNAVAILABLE') return '확인 불가'
   return status || '요청 전'
@@ -568,11 +568,21 @@ watch(repositoryId, () => {
   analysisError.value = ''
   stopAnalysisPolling()
   showOriginalDescription.value = false
-  loadDetail()
+  if (isAuthenticated.value) loadDetail()
+})
+watch(isAuthenticated, (authenticated) => {
+  if (authenticated) {
+    loadDetail()
+  } else {
+    detail.value = null
+    analysis.value = null
+    analysisError.value = ''
+    stopAnalysisPolling()
+  }
 })
 watch(analysisReportHtml, renderMermaidDiagrams, { flush: 'post' })
 onMounted(() => {
-  loadDetail()
+  if (isAuthenticated.value) loadDetail()
 })
 onBeforeUnmount(stopAnalysisPolling)
 </script>
@@ -585,6 +595,14 @@ onBeforeUnmount(stopAnalysisPolling)
         트렌딩으로 돌아가기
       </RouterLink>
 
+      <section v-if="!isAuthenticated" class="login-required-state">
+        <Sparkles :size="34" />
+        <h1>로그인이 필요합니다</h1>
+        <p>레포 상세 정보와 AgentTrace 분석 결과를 확인하려면 로그인해주세요.</p>
+        <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
+      </section>
+
+      <template v-else>
       <section class="repository-detail-hero">
         <div>
           <p class="detail-eyebrow">{{ repository.agentCategory || 'AI frontier' }}</p>
@@ -728,6 +746,7 @@ onBeforeUnmount(stopAnalysisPolling)
           </div>
         </aside>
       </section>
+      </template>
     </main>
   </PublicLayout>
 </template>

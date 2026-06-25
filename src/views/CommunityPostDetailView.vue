@@ -42,6 +42,7 @@ async function loadPosts() {
 }
 
 async function loadPage() {
+  if (!isAuthenticated.value) return
   await loadPosts()
   await Promise.all([loadComments(), loadLike()])
 }
@@ -122,6 +123,7 @@ onMounted(loadPage)
       </RouterLink>
 
       <section v-if="!isAuthenticated" class="login-required-state">
+        <ThumbsUp :size="34" />
         <h1>로그인이 필요합니다</h1>
         <p>게시글을 확인하려면 로그인해주세요.</p>
         <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
