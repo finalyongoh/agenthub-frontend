@@ -1,12 +1,13 @@
 <script setup>
-import { ArrowLeft, Send, ThumbsUp } from '@lucide/vue'
+import { ArrowLeft, Pencil, Send, ThumbsUp, Trash2 } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import ReportButton from '@/components/ReportButton.vue'
-import { communityApi, isAuthenticated } from '@/lib/api'
+import { communityApi, currentUser, isAuthenticated } from '@/lib/api'
 
 const route = useRoute()
+const router = useRouter()
 const loading = ref(false)
 const posts = ref([])
 const comments = ref([])
@@ -20,6 +21,7 @@ const post = computed(() => posts.value.find((item) => String(item.id) === Strin
 const postIndex = computed(() => posts.value.findIndex((item) => String(item.id) === String(post.value?.id)))
 const previousPost = computed(() => postIndex.value > 0 ? posts.value[postIndex.value - 1] : null)
 const nextPost = computed(() => postIndex.value >= 0 && postIndex.value < posts.value.length - 1 ? posts.value[postIndex.value + 1] : null)
+const isOwnPost = computed(() => Boolean(currentUser.value?.id && post.value?.userId && String(currentUser.value.id) === String(post.value.userId)))
 
 function avatarLabel(name) {
   return (name || 'AH').slice(0, 2).toUpperCase()
@@ -110,6 +112,18 @@ async function submitComment() {
   }
 }
 
+async function deletePost() {
+  if (!isOwnPost.value || !post.value) return
+  if (!window.confirm('게시글을 삭제할까요?')) return
+
+  try {
+    await communityApi.deletePost(post.value.id)
+    router.push('/community')
+  } catch (err) {
+    error.value = err.message || '게시글 삭제에 실패했습니다.'
+  }
+}
+
 watch(postId, loadPage)
 onMounted(loadPage)
 </script>
@@ -144,13 +158,24 @@ onMounted(loadPage)
           <span class="trend-card-label">Community post</span>
           <h1>{{ post.title }}</h1>
           <div class="discussion-meta">
-            <span class="inline-author">
-              <img v-if="post.authorProfileImageUrl" :src="post.authorProfileImageUrl" :alt="`${post.author || 'User'} profile`" />
-              <span v-else>{{ avatarLabel(post.author) }}</span>
-              {{ post.author || 'AgentHub user' }}
-            </span>
-            <span>{{ loading ? 'Loading...' : post.status || 'ACTIVE' }}</span>
-            <span>{{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
+            <div class="post-meta-main">
+              <span class="inline-author">
+                <img v-if="post.authorProfileImageUrl" :src="post.authorProfileImageUrl" :alt="`${post.author || 'User'} profile`" />
+                <span v-else>{{ avatarLabel(post.author) }}</span>
+                {{ post.author || 'AgentHub user' }}
+              </span>
+              <span>{{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
+            </div>
+            <div v-if="isOwnPost" class="post-owner-actions">
+              <RouterLink class="post-inline-action" :to="`/community/${post.id}/edit`">
+                <Pencil :size="15" />
+                수정
+              </RouterLink>
+              <button class="post-inline-action danger" type="button" @click="deletePost">
+                <Trash2 :size="15" />
+                삭제
+              </button>
+            </div>
           </div>
         </header>
 

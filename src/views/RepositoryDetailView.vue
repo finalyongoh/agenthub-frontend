@@ -56,13 +56,14 @@ const analysisSummary = computed(() => {
 })
 const analysisReportTitle = computed(() => {
   const result = parsedAnalysisResult.value
-  return (
+  const title =
     analysis.value?.reportTitle ||
     analysis.value?.report_title ||
     result?.analysis_report?.title ||
     result?.report?.title ||
     'Analysis report'
-  )
+
+  return formatAnalysisReportTitle(title)
 })
 const analysisReportBody = computed(() => {
   const result = parsedAnalysisResult.value
@@ -76,7 +77,7 @@ const analysisReportBody = computed(() => {
     ''
   )
 })
-const analysisReportText = computed(() => decodeHtmlEntities(String(analysisReportBody.value || '')).trim())
+const analysisReportText = computed(() => normalizeAnalysisReportText(analysisReportBody.value))
 const analysisReportHtml = computed(() => renderMarkdown(analysisReportText.value))
 const repoProfileItems = computed(() => [
   {
@@ -184,6 +185,24 @@ function decodeHtmlEntities(value) {
     .replace(/&nbsp;/g, ' ')
 }
 
+function normalizeAnalysisReportText(value) {
+  return decodeHtmlEntities(String(value || ''))
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\\t/g, '  ')
+    .replace(/\[확인 불가]\s*/g, '')
+    .replace(/([^\n])\s+((?:\*\*)?(?:프로젝트 설명|대상 독자|주요 기술|아키텍처 개요|프로젝트가 해결하는 문제|핵심 기능과 대표 사용 사례|전체 동작 방식)(?:\*\*)?\s*:)/g, '$1\n\n$2')
+    .trim()
+}
+
+function formatAnalysisReportTitle(title) {
+  const fallbackName = repository.value?.fullName || repository.value?.name || '프로젝트'
+  const text = String(title || '').trim()
+
+  if (!text || /^analysis report$/i.test(text)) return `${fallbackName} 기술 분석 보고서`
+  return text.replace(/^AgentTrace(?=\s|$)/i, fallbackName)
+}
+
 function escapeHtml(value) {
   return String(value || '')
     .replace(/&/g, '&amp;')
@@ -235,7 +254,7 @@ function renderMarkdown(source) {
     if (!codeLines.length) return
     const code = codeLines.join('\n').trim()
     if (isMermaidCode(codeBlockLanguage, code)) {
-      html.push(`<pre class="mermaid">${escapeHtml(code)}</pre>`)
+      html.push(`<pre class="mermaid">${escapeHtml(normalizeMermaidDiagramLabels(code))}</pre>`)
     } else {
       html.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`)
     }
@@ -313,6 +332,40 @@ function isMermaidCode(language, code) {
     String(language || '').toLowerCase() === 'mermaid' ||
     /^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|journey|gantt|pie|mindmap|timeline)\b/.test(code.trim())
   )
+}
+
+function normalizeMermaidDiagramLabels(code) {
+  const labelMap = new Map([
+    ['Inicio', 'Start'],
+    ['Instalación', 'Installation'],
+    ['Configuración', 'Configuration'],
+    ['Interacción con el Agente', 'Agent Interaction'],
+    ['Uso de Modelos', 'Model Usage'],
+    ['Bucle de Aprendizaje', 'Learning Loop'],
+    ['Automatizaciones', 'Automations'],
+    ['Delegación y Paralelización', 'Delegation and Parallelization'],
+    ['Finalización', 'Completion'],
+    ['Reinicio', 'Restart'],
+    ['시작', 'Start'],
+    ['설치', 'Installation'],
+    ['설정', 'Configuration'],
+    ['구성', 'Configuration'],
+    ['에이전트 상호작용', 'Agent Interaction'],
+    ['모델 사용', 'Model Usage'],
+    ['학습 루프', 'Learning Loop'],
+    ['자동화', 'Automations'],
+    ['위임 및 병렬화', 'Delegation and Parallelization'],
+    ['완료', 'Completion'],
+    ['종료', 'Completion'],
+    ['재시작', 'Restart'],
+  ])
+
+  const normalizeLabel = (label) => labelMap.get(label.trim()) || label
+
+  return String(code || '')
+    .replace(/\["([^"]+)"\]/g, (_, label) => `["${normalizeLabel(label)}"]`)
+    .replace(/\['([^']+)'\]/g, (_, label) => `["${normalizeLabel(label)}"]`)
+    .replace(/\[([^\][\n]+)\]/g, (_, label) => `[${normalizeLabel(label)}]`)
 }
 
 async function renderMermaidDiagrams() {

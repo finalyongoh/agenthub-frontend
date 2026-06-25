@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import RepositoryCard from '@/components/RepositoryCard.vue'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
+import { sanitizeInsightText, textValue } from '@/lib/insightText'
 import { repositoryApi, trendReportApi } from '@/lib/api'
 
 const router = useRouter()
@@ -13,8 +14,14 @@ const weeklyReport = ref(null)
 const loading = ref(false)
 const error = ref('')
 
-const weeklyTrending = computed(() => repositories.value.slice(0, 2))
-const explodingNow = computed(() => repositories.value.slice(2, 4))
+const weeklyTrending = computed(() => [...repositories.value].sort((a, b) => Number(b.stars || 0) - Number(a.stars || 0)).slice(0, 2))
+const explodingNow = computed(() => {
+  const weeklyIds = new Set(weeklyTrending.value.map((repo) => repo.id))
+  return [...repositories.value]
+    .filter((repo) => !weeklyIds.has(repo.id))
+    .sort((a, b) => risingScore(b) - risingScore(a))
+    .slice(0, 3)
+})
 const reportContent = computed(() => weeklyReport.value?.content || {})
 const reportRepositories = computed(() => (Array.isArray(reportContent.value.repositories) ? reportContent.value.repositories : []))
 const trendSignals = computed(() => (Array.isArray(reportContent.value.trend_signals) ? reportContent.value.trend_signals : []))
@@ -36,9 +43,8 @@ const featuredReportRepositories = computed(() => {
     .filter((item) => item.id || item.name)
 })
 const insightBrief = computed(() => {
-  return (
-    textValue(reportContent.value.executive_summary) ||
-    textValue(reportContent.value.summary) ||
+  return sanitizeInsightText(
+    reportContent.value.executive_summary || reportContent.value.summary,
     '최신 weekly report가 생성되면 수집된 레포의 변화와 신호를 바탕으로 이번 주 흐름을 요약합니다.'
   )
 })
@@ -74,7 +80,7 @@ async function loadRepositories() {
       sort: 'stars',
       order: 'desc',
       page: 1,
-      limit: 8,
+      limit: 100,
     })
     repositories.value = data?.items || []
   } catch (requestError) {
@@ -93,12 +99,43 @@ async function loadWeeklyReport() {
   }
 }
 
-function textValue(value) {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
 function stringValue(value) {
   return value == null ? '' : String(value)
+}
+
+function formatNumber(value = 0) {
+  const number = Number(value || 0)
+  if (number >= 1000) return `${(number / 1000).toFixed(number >= 10000 ? 0 : 1)}k`
+  return number.toLocaleString()
+}
+
+function risingScore(repository) {
+  return freshnessScore(repository.pushedAt) + Number(repository.agentScore || 0) + Math.log10(Number(repository.stars || 0) + 1) * 8 + topicFitScore(repository)
+}
+
+function freshnessScore(value) {
+  if (!value) return 0
+  const pushedAt = new Date(value).getTime()
+  if (Number.isNaN(pushedAt)) return 0
+  const days = (Date.now() - pushedAt) / (1000 * 60 * 60 * 24)
+  if (days <= 7) return 35
+  if (days <= 30) return 25
+  if (days <= 90) return 14
+  if (days <= 180) return 7
+  return 0
+}
+
+function topicFitScore(repository) {
+  const target = `${repository.agentCategory || ''} ${(repository.topics || []).join(' ')} ${repository.description || ''}`.toLowerCase()
+  const keywords = ['agent', 'mcp', 'llm', 'rag', 'browser', 'coding', 'workflow', 'tool']
+  return keywords.filter((keyword) => target.includes(keyword)).length * 3
+}
+
+function formatRecentUpdate(value) {
+  if (!value) return '업데이트 정보 없음'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '업데이트 정보 없음'
+  return `최근 업데이트 ${date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}`
 }
 
 function search() {
@@ -179,11 +216,13 @@ onMounted(() => {
               <div>
                 <strong>{{ repo.name }}</strong>
                 <p>{{ repo.readmeSummary || repo.description }}</p>
+                <div class="rising-meta">
+                  <span>{{ formatRecentUpdate(repo.pushedAt) }}</span>
+                  <span>Score {{ repo.agentScore || 0 }}</span>
+                  <span>Stars {{ formatNumber(repo.stars) }}</span>
+                </div>
               </div>
-              <span class="velocity-number">+{{ index === 0 ? '340' : '210' }}%</span>
-              <svg viewBox="0 0 120 36" role="img" aria-label="Velocity sparkline">
-                <polyline points="2,28 25,25 48,29 72,16 94,20 118,6" />
-              </svg>
+              <span class="velocity-number">{{ repo.topics?.[0] || repo.agentCategory || 'AI agent' }}</span>
             </RouterLink>
           </div>
         </div>

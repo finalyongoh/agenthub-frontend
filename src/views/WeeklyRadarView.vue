@@ -4,6 +4,7 @@ import { CalendarDays, ChartLine, Flame, GitBranch, Sparkles, TrendingUp } from 
 import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import { isAuthenticated, trendReportApi } from '@/lib/api'
+import { sanitizeInsightText } from '@/lib/insightText'
 
 const route = useRoute()
 const router = useRouter()
@@ -23,12 +24,41 @@ const featuredRepositories = computed(() => {
 const chartSignals = computed(() => content.value.trend_signals || [])
 const recommendations = computed(() => content.value.recommendations || [])
 const reportTitle = computed(() => formatReportTitle(report.value, true))
+const executiveSummary = computed(() => sanitizeInsightText(content.value.executive_summary))
+const weeklyInsightLines = computed(() => {
+  const lines = []
+  if (executiveSummary.value) {
+    lines.push(executiveSummary.value)
+  }
+  const featuredNames = featuredRepositories.value
+    .slice(0, 3)
+    .map((repository) => repository.full_name || repository.name)
+    .filter(Boolean)
+  if (featuredNames.length) {
+    lines.push(`${featuredNames.join(', ')} 같은 레포가 이번 주 주요 흐름을 보여줍니다.`)
+  }
+  const recommendation = recommendations.value.find((item) => typeof item === 'string' && item.trim())
+  if (recommendation) {
+    lines.push(recommendation)
+  }
+  return lines.slice(0, 3)
+})
 
 const signalLabels = {
-  '스타 수': 'Total Stars',
-  '포크 수': 'Total Forks',
-  '오픈 이슈 수': 'Open Issues',
-  '최근 푸시 날짜': 'Last Push Date',
+  '스타 수': '스타 수',
+  '포크 수': '포크 수',
+  '오픈 이슈 수': '오픈 이슈 수',
+  '최근 푸시 날짜': '최근 푸시 날짜',
+  '수집 후보': '수집 레포 수',
+  '수집 레포 수': '수집 레포 수',
+  '주목 레포 수': '주목 레포 수',
+  '평균 완성도': '평균 Agent Score',
+  '평균 Agent Score': '평균 Agent Score',
+  '추천 확인 항목': '추천 확인 항목',
+  '대표 언어': '주요 언어',
+  '주요 언어': '주요 언어',
+  '스타 변화': '주간 스타 변화',
+  '주간 스타 변화': '주간 스타 변화',
 }
 
 function signalLabel(label) {
@@ -37,11 +67,15 @@ function signalLabel(label) {
 
 function signalValue(signal) {
   const value = Number(signal.value)
-  if (signalLabel(signal.label) === 'Last Push Date' && /^\d{8}$/.test(String(signal.value))) {
+  if (signalLabel(signal.label) === '최근 푸시 날짜' && /^\d{8}$/.test(String(signal.value))) {
     const date = String(signal.value)
     return `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`
   }
   return Number.isFinite(value) ? value.toLocaleString() : signal.value
+}
+
+function reportSummary(reportItem) {
+  return sanitizeInsightText(reportItem?.content?.executive_summary)
 }
 
 onMounted(async () => {
@@ -105,13 +139,13 @@ function selectReport(selectedReport) {
       </section>
 
       <article v-else-if="loading" class="report-article">
-        <p>Generating the signal desk…</p>
+        <p>Weekly report를 불러오는 중입니다…</p>
       </article>
 
       <article v-else-if="error" class="report-article">
         <header class="report-header">
           <span class="report-badge">Weekly report</span>
-          <h1>Weekly report is not ready yet</h1>
+          <h1>Weekly report가 아직 준비되지 않았습니다</h1>
           <p>{{ error }}</p>
         </header>
       </article>
@@ -128,7 +162,7 @@ function selectReport(selectedReport) {
             <div class="author-avatar">AH</div>
             <div>
               <strong>AgentHub Intelligence</strong>
-              <span>Evidence-first open-source signal desk</span>
+              <span>AI agent 오픈소스 흐름을 한국어로 요약합니다</span>
             </div>
           </div>
         </header>
@@ -136,9 +170,9 @@ function selectReport(selectedReport) {
         <section class="intelligence-block">
           <div class="report-section-title">
             <Sparkles :size="24" />
-            <h2>This week's signal</h2>
+            <h2>이번 주 인사이트</h2>
           </div>
-          <p>{{ content.executive_summary }}</p>
+          <p>{{ executiveSummary }}</p>
           <div class="report-signal-row">
             <span v-for="signal in chartSignals.slice(0, 2)" :key="signal.label">
               <TrendingUp :size="17" /> {{ signalLabel(signal.label) }}: {{ signal.value }}
@@ -149,7 +183,7 @@ function selectReport(selectedReport) {
         <section class="report-section">
           <div class="report-section-title">
             <Flame :size="24" />
-            <h2>Repositories driving the shift</h2>
+            <h2>이번 주 주목할 레포</h2>
           </div>
           <div class="report-repo-grid">
             <RouterLink
@@ -168,8 +202,8 @@ function selectReport(selectedReport) {
               <p>{{ repository.reason }}</p>
               <div class="report-stat-row">
                 <span>{{ repository.language || 'Mixed' }}</span>
-                <span>{{ Number(repository.stars || 0).toLocaleString() }} stars</span>
-                <span>+{{ repository.star_delta || 0 }} this week</span>
+                <span>⭐ {{ Number(repository.stars || 0).toLocaleString() }}</span>
+                <span>Score {{ repository.agent_score || 0 }}</span>
               </div>
             </RouterLink>
           </div>
@@ -179,10 +213,10 @@ function selectReport(selectedReport) {
           <div class="signal-board-copy">
             <div class="report-section-title">
               <ChartLine :size="24" />
-              <h2>Signal board</h2>
+              <h2>이번 주 핵심 지표</h2>
             </div>
-            <p v-for="signal in chartSignals" :key="signal.label">
-              <strong>{{ signalLabel(signal.label) }}</strong> — {{ signal.narrative }}
+            <p v-for="line in weeklyInsightLines" :key="line">
+              {{ line }}
             </p>
           </div>
           <div class="report-metric-grid" aria-label="Weekly open-source AI signal metrics">
@@ -196,7 +230,7 @@ function selectReport(selectedReport) {
         <section class="report-section">
           <div class="report-section-title">
             <GitBranch :size="24" />
-            <h2>What to inspect next</h2>
+            <h2>다음에 확인할 것</h2>
           </div>
           <div class="report-repo-grid">
             <article v-for="recommendation in recommendations" :key="recommendation" class="report-mini-card">
@@ -208,17 +242,17 @@ function selectReport(selectedReport) {
         <section v-if="content.limitations?.length" class="report-section">
           <div class="report-section-title">
             <CalendarDays :size="24" />
-            <h2>Data notes</h2>
+            <h2>데이터 참고사항</h2>
           </div>
           <p v-for="limitation in content.limitations" :key="limitation">{{ limitation }}</p>
         </section>
 
         </article>
 
-        <aside class="report-sidebar" aria-label="Other weekly reports">
+        <aside class="report-sidebar" aria-label="다른 weekly report">
           <div class="report-sidebar-title">
             <CalendarDays :size="19" />
-            <h2>Other reports</h2>
+            <h2>다른 리포트</h2>
           </div>
           <div class="report-archive-list">
             <button
@@ -230,9 +264,9 @@ function selectReport(selectedReport) {
             >
               <span>{{ formatDate(previous.periodStart) }} – {{ formatDate(previous.periodEnd) }}</span>
               <strong>{{ formatReportTitle(previous) }}</strong>
-              <p>{{ previous.content?.executive_summary }}</p>
+              <p>{{ reportSummary(previous) }}</p>
             </button>
-            <p v-if="!previousReports.length" class="report-sidebar-empty">No other reports yet.</p>
+            <p v-if="!previousReports.length" class="report-sidebar-empty">아직 다른 리포트가 없습니다.</p>
           </div>
         </aside>
       </div>
