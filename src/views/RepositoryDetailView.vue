@@ -1,6 +1,6 @@
 <script setup>
 import { ArrowLeft, Bookmark, ExternalLink, GitBranch, MessageSquare, Sparkles, Star, TrendingUp } from '@lucide/vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import ReportButton from '@/components/ReportButton.vue'
@@ -11,7 +11,11 @@ import { fallbackRepositories } from '@/lib/mockData'
 const route = useRoute()
 const detail = ref(null)
 const loading = ref(false)
+const analysis = ref(null)
 const analysisState = ref('')
+const analysisError = ref('')
+const analysisPolling = ref(false)
+let analysisPollTimer = null
 const bookmarked = ref(false)
 const bookmarkLoading = ref(false)
 const bookmarkError = ref('')
@@ -27,6 +31,24 @@ const readmePreviewParagraphs = computed(() => {
 const aboutDescription = computed(() => {
   if (showOriginalDescription.value) return repository.value?.description || repository.value?.descriptionKo || ''
   return repository.value?.descriptionKo || repository.value?.description || ''
+})
+const currentAnalysisStatus = computed(() => {
+  if (loading.value) return '로딩 중'
+  return analysisState.value || analysis.value?.status || repository.value?.analysisStatus || (repository.value?.hasAnalysis ? '준비됨' : '요청 전')
+})
+const parsedAnalysisResult = computed(() => {
+  if (!analysis.value?.resultJson) return null
+  try {
+    const parsed = JSON.parse(analysis.value.resultJson)
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+})
+const analysisSummary = computed(() => {
+  const result = parsedAnalysisResult.value
+  if (!result) return ''
+  return result.summary || result.analysis_summary || result.readme_summary || result.report?.summary || ''
 })
 const canToggleOriginalDescription = computed(() =>
   Boolean(repository.value?.descriptionKo && repository.value?.description && repository.value.descriptionKo !== repository.value.description),
@@ -123,10 +145,14 @@ function isReadmeNoise(line) {
 async function loadDetail() {
   loading.value = true
   analysisState.value = ''
+  analysisError.value = ''
   try {
     detail.value = await repositoryApi.detail(repositoryId.value)
+    hydrateAnalysisFromRepository()
+    await loadAnalysisStatus({ silent: true })
   } catch {
     detail.value = fallbackRepository.value || fallbackRepositories[0]
+    hydrateAnalysisFromRepository()
   } finally {
     loading.value = false
   }
@@ -150,13 +176,83 @@ async function loadBookmarkStatus() {
 async function requestAnalysis() {
   if (!repository.value?.id) return
 
+  console.log('🚀 분석 요청 시작:', repository.value.id)
+  analysisError.value = ''
   try {
     const data = await repositoryApi.analysis(repository.value.id)
+    console.log('✅ 분석 요청 성공:', data)
+    analysis.value = data
     analysisState.value = data?.status || 'requested'
-    await loadDetail()
-  } catch {
+    if (isActiveAnalysisStatus(data?.status)) {
+      startAnalysisPolling()
+    }
+  } catch (requestError) {
+    console.error('❌ 분석 요청 실패:', requestError)
     analysisState.value = 'unavailable'
+    analysisError.value = requestError.message || '분석을 요청하지 못했습니다.'
   }
+}
+
+function hydrateAnalysisFromRepository() {
+  if (!repository.value?.analysisId) {
+    analysis.value = null
+    return
+  }
+
+  analysis.value = {
+    analysisId: repository.value.analysisId,
+    repositoryId: repository.value.id,
+    status: repository.value.analysisStatus,
+  }
+  if (isActiveAnalysisStatus(repository.value.analysisStatus)) {
+    startAnalysisPolling()
+  } else {
+    stopAnalysisPolling()
+  }
+}
+
+async function loadAnalysisStatus({ silent = false } = {}) {
+  if (!repository.value?.id) return
+
+  try {
+    const data = await repositoryApi.analysisStatus(repository.value.id)
+    analysis.value = data
+    analysisState.value = data?.status || ''
+    analysisError.value = ''
+    if (!isActiveAnalysisStatus(data?.status)) {
+      stopAnalysisPolling()
+    }
+  } catch (requestError) {
+    if (requestError?.status === 404) {
+      analysis.value = null
+      analysisState.value = ''
+      stopAnalysisPolling()
+      return
+    }
+    if (!silent) {
+      analysisError.value = requestError.message || '분석 상태를 불러오지 못했습니다.'
+    }
+  }
+}
+
+function startAnalysisPolling() {
+  stopAnalysisPolling()
+  analysisPolling.value = true
+  analysisPollTimer = window.setInterval(() => {
+    loadAnalysisStatus({ silent: true })
+  }, 3000)
+}
+
+function stopAnalysisPolling() {
+  analysisPolling.value = false
+  if (analysisPollTimer) {
+    window.clearInterval(analysisPollTimer)
+    analysisPollTimer = null
+  }
+}
+
+function isActiveAnalysisStatus(status) {
+  return ['QUEUED', 'RUNNING', 'REQUESTED', 'IN_PROGRESS'].includes(String(status || '').toUpperCase())
 }
 
 async function toggleBookmark() {
@@ -182,10 +278,14 @@ async function toggleBookmark() {
 watch(repositoryId, () => {
   bookmarked.value = false
   bookmarkError.value = ''
+  analysis.value = null
+  analysisError.value = ''
+  stopAnalysisPolling()
   showOriginalDescription.value = false
   loadDetail()
 })
 onMounted(loadDetail)
+onBeforeUnmount(stopAnalysisPolling)
 </script>
 
 <template>
@@ -271,15 +371,33 @@ onMounted(loadDetail)
           <div class="analysis-actions">
             <p class="analysis-state">
               분석 상태:
-              {{ loading ? '로딩 중' : analysisState || repository.analysisStatus || (repository.hasAnalysis ? '준비됨' : '요청 전') }}
+              {{ currentAnalysisStatus }}
+              <span v-if="analysisPolling"> · 갱신 중</span>
             </p>
             <ReportButton
-              v-if="repository.analysisId"
+              v-if="analysis?.analysisId || repository.analysisId"
               target-type="REPOSITORY_ANALYSIS"
-              :target-id="repository.analysisId"
+              :target-id="analysis?.analysisId || repository.analysisId"
               label="분석결과 신고"
               compact
             />
+          </div>
+
+          <p v-if="analysisError" class="inline-error" role="alert">{{ analysisError }}</p>
+
+          <div v-if="analysis?.errorMessage" class="detail-copy">
+            <h3>Analysis error</h3>
+            <p>{{ analysis.errorMessage }}</p>
+          </div>
+
+          <div v-if="analysisSummary" class="detail-copy">
+            <h3>Analysis summary</h3>
+            <p>{{ analysisSummary }}</p>
+          </div>
+
+          <div v-else-if="parsedAnalysisResult" class="detail-copy">
+            <h3>Analysis result</h3>
+            <pre class="analysis-result-json">{{ JSON.stringify(parsedAnalysisResult, null, 2) }}</pre>
           </div>
         </article>
 
