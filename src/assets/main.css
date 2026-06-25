@@ -3095,6 +3095,24 @@ kbd {
   margin: 0;
 }
 
+.analysis-report-copy {
+  margin-top: 10px;
+  gap: 16px;
+}
+
+.analysis-report-raw {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 .analysis-result-json {
   max-height: 320px;
   overflow: auto;

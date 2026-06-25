@@ -36,6 +36,7 @@ const currentAnalysisStatus = computed(() => {
   if (loading.value) return '로딩 중'
   return analysisState.value || analysis.value?.status || repository.value?.analysisStatus || (repository.value?.hasAnalysis ? '준비됨' : '요청 전')
 })
+const analysisStatusLabel = computed(() => formatAnalysisStatus(currentAnalysisStatus.value))
 const parsedAnalysisResult = computed(() => {
   if (!analysis.value?.resultJson) return null
   try {
@@ -50,6 +51,29 @@ const analysisSummary = computed(() => {
   if (!result) return ''
   return result.summary || result.analysis_summary || result.readme_summary || result.report?.summary || ''
 })
+const analysisReportTitle = computed(() => {
+  const result = parsedAnalysisResult.value
+  return (
+    analysis.value?.reportTitle ||
+    analysis.value?.report_title ||
+    result?.analysis_report?.title ||
+    result?.report?.title ||
+    'Analysis report'
+  )
+})
+const analysisReportBody = computed(() => {
+  const result = parsedAnalysisResult.value
+  return (
+    analysis.value?.reportBodyMarkdown ||
+    analysis.value?.report_body_markdown ||
+    result?.analysis_report?.body_markdown ||
+    result?.analysis_report?.bodyMarkdown ||
+    result?.report?.body_markdown ||
+    result?.report?.bodyMarkdown ||
+    ''
+  )
+})
+const analysisReportText = computed(() => decodeHtmlEntities(String(analysisReportBody.value || '')).trim())
 const canToggleOriginalDescription = computed(() =>
   Boolean(repository.value?.descriptionKo && repository.value?.description && repository.value.descriptionKo !== repository.value.description),
 )
@@ -101,6 +125,16 @@ function decodeHtmlEntities(value) {
     .replace(/&nbsp;/g, ' ')
 }
 
+function formatAnalysisStatus(status) {
+  const normalized = String(status || '').toUpperCase()
+  if (['COMPLETED', 'COMPLETED_WITH_LIMITATIONS'].includes(normalized)) return '분석 완료'
+  if (['PROCESSING', 'RUNNING', 'IN_PROGRESS'].includes(normalized)) return '분석 중'
+  if (['PENDING', 'QUEUED', 'REQUESTED'].includes(normalized)) return '분석 대기 중'
+  if (normalized === 'FAILED') return '분석 실패'
+  if (normalized === 'UNAVAILABLE') return '확인 불가'
+  return status || '요청 전'
+}
+
 function isReadmeNoise(line) {
   const lower = line.toLowerCase()
   const navigationWordCount = ['english', 'documentation', 'docs', 'blog', 'paper', 'twitter', 'slack', 'discord', 'forum'].filter((token) =>
@@ -142,14 +176,16 @@ function isReadmeNoise(line) {
   )
 }
 
-async function loadDetail() {
+async function loadDetail({ refreshAnalysis = true } = {}) {
   loading.value = true
   analysisState.value = ''
   analysisError.value = ''
   try {
     detail.value = await repositoryApi.detail(repositoryId.value)
     hydrateAnalysisFromRepository()
-    await loadAnalysisStatus({ silent: true })
+    if (refreshAnalysis) {
+      await loadAnalysisStatus({ silent: true })
+    }
   } catch {
     detail.value = fallbackRepository.value || fallbackRepositories[0]
     hydrateAnalysisFromRepository()
@@ -185,6 +221,8 @@ async function requestAnalysis() {
     analysisState.value = data?.status || 'requested'
     if (isActiveAnalysisStatus(data?.status)) {
       startAnalysisPolling()
+    } else {
+      await refreshDetailAfterAnalysis(data)
     }
   } catch (requestError) {
     console.error('❌ 분석 요청 실패:', requestError)
@@ -215,12 +253,16 @@ async function loadAnalysisStatus({ silent = false } = {}) {
   if (!repository.value?.id) return
 
   try {
+    const wasActive = isActiveAnalysisStatus(analysisState.value || analysis.value?.status)
     const data = await repositoryApi.analysisStatus(repository.value.id)
     analysis.value = data
     analysisState.value = data?.status || ''
     analysisError.value = ''
     if (!isActiveAnalysisStatus(data?.status)) {
       stopAnalysisPolling()
+      if (wasActive) {
+        await refreshDetailAfterAnalysis(data)
+      }
     }
   } catch (requestError) {
     if (requestError?.status === 404) {
@@ -232,6 +274,18 @@ async function loadAnalysisStatus({ silent = false } = {}) {
     if (!silent) {
       analysisError.value = requestError.message || '분석 상태를 불러오지 못했습니다.'
     }
+  }
+}
+
+async function refreshDetailAfterAnalysis(latestAnalysis) {
+  try {
+    detail.value = await repositoryApi.detail(repositoryId.value)
+  } catch {
+    // Keep the latest analysis response visible even if refreshing repository details fails.
+  }
+  if (latestAnalysis) {
+    analysis.value = latestAnalysis
+    analysisState.value = latestAnalysis?.status || analysisState.value
   }
 }
 
@@ -252,7 +306,7 @@ function stopAnalysisPolling() {
 }
 
 function isActiveAnalysisStatus(status) {
-  return ['QUEUED', 'RUNNING', 'REQUESTED', 'IN_PROGRESS'].includes(String(status || '').toUpperCase())
+  return ['PENDING', 'PROCESSING', 'QUEUED', 'RUNNING', 'REQUESTED', 'IN_PROGRESS'].includes(String(status || '').toUpperCase())
 }
 
 async function toggleBookmark() {
@@ -371,7 +425,7 @@ onBeforeUnmount(stopAnalysisPolling)
           <div class="analysis-actions">
             <p class="analysis-state">
               분석 상태:
-              {{ currentAnalysisStatus }}
+              {{ analysisStatusLabel }}
               <span v-if="analysisPolling"> · 갱신 중</span>
             </p>
             <ReportButton
@@ -390,7 +444,12 @@ onBeforeUnmount(stopAnalysisPolling)
             <p>{{ analysis.errorMessage }}</p>
           </div>
 
-          <div v-if="analysisSummary" class="detail-copy">
+          <div v-if="analysisReportText" class="detail-copy analysis-report-copy">
+            <h3>{{ analysisReportTitle }}</h3>
+            <pre class="analysis-report-raw">{{ analysisReportText }}</pre>
+          </div>
+
+          <div v-else-if="analysisSummary" class="detail-copy">
             <h3>Analysis summary</h3>
             <p>{{ analysisSummary }}</p>
           </div>
