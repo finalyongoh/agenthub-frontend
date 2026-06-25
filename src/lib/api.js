@@ -241,10 +241,24 @@ export const communityApi = {
   listPosts() {
     return apiRequest('/api/posts')
   },
+  getPost(postId) {
+    return apiRequest(`/api/posts/${postId}`)
+  },
   createPost(payload) {
     return apiRequest('/api/posts', {
       method: 'POST',
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
+    })
+  },
+  updatePost(postId, payload) {
+    return apiRequest(`/api/posts/${postId}`, {
+      method: 'PUT',
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
+    })
+  },
+  deletePost(postId) {
+    return apiRequest(`/api/posts/${postId}`, {
+      method: 'DELETE',
     })
   },
   listComments(postId) {

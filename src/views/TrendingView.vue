@@ -3,12 +3,14 @@ import { ArrowUpDown, CalendarDays, ChevronRight, SlidersHorizontal, Sparkles, S
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { isAuthenticated, repositoryApi } from '@/lib/api'
+import { isAuthenticated, repositoryApi, trendReportApi } from '@/lib/api'
+import { sanitizeInsightText } from '@/lib/insightText'
 
 const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
 const repositories = ref([])
+const latestReport = ref(null)
 const totalRepositories = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(15)
@@ -39,8 +41,15 @@ const sortOptions = [
   { label: 'Stars 적은 순', sort: 'stars', order: 'asc' },
 ]
 
-const featuredRepository = computed(() => repositories.value[0])
-const feedRepositories = computed(() => repositories.value.slice(1))
+const feedRepositories = computed(() => {
+  const direction = filters.order === 'asc' ? 1 : -1
+  return [...repositories.value].sort((left, right) => compareRepositories(left, right) * direction)
+})
+const weeklyInsightTitle = computed(() => latestReport.value?.content?.title || latestReport.value?.title || '이번 주 인사이트')
+const weeklyInsightBody = computed(() => sanitizeInsightText(
+  latestReport.value?.content?.executive_summary,
+  '최신 weekly report가 생성되면 이번 주 레포 변화와 주목할 흐름을 이곳에서 바로 확인할 수 있습니다.'
+))
 const totalPages = computed(() => Math.max(1, Math.ceil(totalRepositories.value / pageSize.value)))
 const canGoPrevious = computed(() => currentPage.value > 1 && !loading.value)
 const canGoNext = computed(() => currentPage.value < totalPages.value && !loading.value)
@@ -63,6 +72,19 @@ function formatNumber(value) {
 
 function weeklyVelocity(repository) {
   return Math.max(120, Math.round((repository.agentScore || 70) * 13))
+}
+
+function compareRepositories(left, right) {
+  if (filters.sort === 'score') {
+    return Number(left.agentScore || 0) - Number(right.agentScore || 0)
+  }
+  if (filters.sort === 'updated') {
+    return new Date(left.pushedAt || 0).getTime() - new Date(right.pushedAt || 0).getTime()
+  }
+  if (filters.sort === 'fetched') {
+    return new Date(left.lastFetchedAt || 0).getTime() - new Date(right.lastFetchedAt || 0).getTime()
+  }
+  return Number(left.stars || 0) - Number(right.stars || 0)
 }
 
 function normalizeRepository(repository) {
@@ -121,6 +143,14 @@ async function loadRepositories(page = currentPage.value) {
   }
 }
 
+async function loadLatestReport() {
+  try {
+    latestReport.value = await trendReportApi.latest()
+  } catch {
+    latestReport.value = null
+  }
+}
+
 function syncFromRoute() {
   currentPage.value = Math.max(1, Number(route.query.page || 1))
   filters.category = typeof route.query.category === 'string' ? route.query.category : ''
@@ -136,7 +166,7 @@ function updateRoute(page = 1) {
       q: typeof route.query.q === 'string' && route.query.q ? route.query.q : undefined,
       category: filters.category || undefined,
       language: filters.language || undefined,
-      sort: filters.sort !== 'stars' ? filters.sort : undefined,
+      sort: filters.sort !== 'stars' || filters.order !== 'desc' ? filters.sort : undefined,
       order: filters.order !== 'desc' ? filters.order : undefined,
       page: String(page),
     },
@@ -164,6 +194,9 @@ watch(
 
 onMounted(() => {
   syncFromRoute()
+  if (isAuthenticated.value) {
+    loadLatestReport()
+  }
   if (!route.query.page) {
     updateRoute(currentPage.value)
     return
@@ -177,12 +210,6 @@ onMounted(() => {
 <template>
   <PublicLayout>
     <main class="page-shell explore-shell">
-      <section v-if="isAuthenticated" class="page-toolbar">
-        <div class="section-title">
-          <h2>Explore</h2>
-        </div>
-      </section>
-
       <section v-if="!isAuthenticated" class="login-required-state">
         <Sparkles :size="34" />
         <h1>로그인이 필요합니다</h1>
@@ -192,43 +219,21 @@ onMounted(() => {
 
       <section v-else class="explore-layout">
         <div class="explore-feed">
-          <RouterLink
-            v-if="featuredRepository"
-            class="featured-trend-card"
-            :to="`/repositories/${featuredRepository.id}`"
-          >
-            <div class="trend-card-label">
-              <TrendingUp :size="18" />
-              오늘의 주목 레포
-            </div>
-            <h2>{{ featuredRepository.owner }} / {{ featuredRepository.name }}</h2>
-            <p>{{ featuredRepository.descriptionKo || featuredRepository.description }}</p>
-            <div class="trend-meta-row">
-              <span><Star :size="16" /> {{ formatNumber(featuredRepository.stars) }}</span>
-              <span class="score-meta">Score {{ featuredRepository.agentScore }}</span>
-              <span v-if="featuredRepository.language">{{ featuredRepository.language }}</span>
-              <span>{{ categoryLabel(featuredRepository.agentCategory) }}</span>
-            </div>
-          </RouterLink>
-          <article v-else class="empty-state">
-            <h2>{{ loading ? '레포를 수집하고 있습니다...' : '수집된 레포가 아직 없습니다' }}</h2>
-            <p>
-              수집된 레포가 아직 없습니다.
-            </p>
-          </article>
-
           <article class="topic-card">
             <div>
-              <p class="trend-card-label">인기 토픽</p>
-              <h2>Agent runtime infrastructure</h2>
-              <p>
-                가벼운 오케스트레이션, 로컬 검색, 프로토콜 어댑터가 AI 제품을 연결하는 핵심 인프라로 자리 잡고 있습니다.
-              </p>
+              <p class="trend-card-label">이번 주 인사이트</p>
+              <h2>{{ weeklyInsightTitle }}</h2>
+              <p>{{ weeklyInsightBody }}</p>
             </div>
             <RouterLink class="topic-link" to="/weeklyreport">
               Weekly report 보기
               <ChevronRight :size="18" />
             </RouterLink>
+          </article>
+
+          <article v-if="!loading && !repositories.length" class="empty-state">
+            <h2>수집된 레포가 아직 없습니다</h2>
+            <p>수집된 레포가 아직 없습니다.</p>
           </article>
 
           <div class="explore-repo-list">
@@ -319,14 +324,6 @@ onMounted(() => {
             </div>
           </section>
 
-          <section class="brief-card">
-            <p class="trend-card-label">Batch 수집</p>
-            <h2>{{ loading ? '레포 수집 중' : `${formatNumber(totalRepositories)}개 레포 수집됨` }}</h2>
-            <p>
-              {{ apiError || '매일 실행되는 Spring Batch 수집 결과를 레포 API에서 바로 불러옵니다.' }}
-            </p>
-            <RouterLink class="wide-link" to="/weeklyreport">수집 리포트 보기</RouterLink>
-          </section>
         </aside>
       </section>
     </main>

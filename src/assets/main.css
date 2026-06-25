@@ -688,6 +688,8 @@ kbd {
 }
 
 .repo-card {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 26px 24px 24px;
   color: var(--text);
@@ -736,6 +738,16 @@ kbd {
 }
 
 .repo-head p,
+.repo-description,
+.ranking-row p {
+  display: -webkit-box;
+  max-height: calc(1.6em * 3);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.repo-head p,
 .ranking-row p,
 .repo-description,
 .post-card p,
@@ -778,8 +790,8 @@ kbd {
 
 .score-help {
   position: relative;
-  display: inline-grid;
-  place-items: center;
+  display: inline-block;
+  flex: 0 0 auto;
   width: 1rem;
   height: 1rem;
   border: 1.5px solid #aebdca;
@@ -791,6 +803,13 @@ kbd {
   line-height: 1;
   cursor: help;
   transform: translateY(-1px);
+}
+
+.score-help-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
 }
 
 .score-help:hover,
@@ -853,12 +872,13 @@ kbd {
 
 .repo-description {
   margin: 18px 0 14px;
-  min-height: 0;
+  min-height: calc(1.6em * 3);
   overflow-wrap: anywhere;
 }
 
 .repo-divider {
   height: 1px;
+  margin-top: auto;
   margin-bottom: 16px;
   background: var(--line);
 }
@@ -944,6 +964,29 @@ kbd {
   gap: 10px;
 }
 
+.mark-all-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mark-all-button:hover,
+.mark-all-button:focus-visible {
+  border-color: rgba(14, 165, 233, 0.45);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
 .notification-heading {
   gap: 16px;
 }
@@ -985,6 +1028,33 @@ kbd {
   color: var(--text);
   font-size: 1.1rem;
   font-weight: 700;
+}
+
+.rising-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.rising-meta span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.velocity-number {
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brief-card,
@@ -1990,6 +2060,7 @@ kbd {
 .report-mini-card,
 .recommendation-card {
   display: grid;
+  align-content: start;
   gap: 18px;
   min-width: 0;
   padding: 22px;
@@ -1998,7 +2069,24 @@ kbd {
   background: var(--panel);
 }
 
+.report-mini-card p {
+  display: -webkit-box;
+  min-height: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.recommendation-card p,
+.report-section .report-mini-card:not(.report-repository-link) p {
+  min-height: 0;
+}
+
 .report-repository-link {
+  height: 100%;
+  grid-template-rows: auto minmax(6.6em, auto) auto;
   color: var(--text);
   transition:
     border-color 0.18s ease,
@@ -2071,6 +2159,12 @@ kbd {
   min-width: 0;
 }
 
+.report-mini-head .repo-logo {
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+}
+
 .report-mini-head div {
   display: grid;
   gap: 3px;
@@ -2080,6 +2174,7 @@ kbd {
 .report-mini-head strong,
 .recommendation-card strong {
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .report-mini-head span:not(.repo-logo) {
@@ -2091,7 +2186,15 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: auto;
+  align-items: flex-start;
+}
+
+.report-stat-row span {
+  justify-content: center;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  white-space: nowrap;
 }
 
 .split-report {
@@ -2298,8 +2401,22 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 26px;
+  gap: 28px;
+  padding: 34px 38px;
+}
+
+.topic-card > div {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.topic-card h2 {
+  line-height: 1.28;
+}
+
+.topic-card p:not(.trend-card-label) {
+  line-height: 1.85;
 }
 
 .topic-link,
@@ -3589,6 +3706,49 @@ kbd {
   color: var(--text-soft);
 }
 
+.discussion-meta {
+  justify-content: space-between;
+}
+
+.post-meta-main {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.post-owner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.post-inline-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.post-inline-action:hover {
+  color: var(--accent);
+}
+
+.post-inline-action.danger {
+  color: #ef4444;
+}
+
+.post-inline-action.danger:hover {
+  color: #ef4444;
+}
+
 .discussion-body {
   padding: 4px 0 28px;
   border-bottom: 1px solid var(--line);
@@ -3843,6 +4003,15 @@ kbd {
   .repository-detail-grid,
   .discussion-detail-grid {
     grid-template-columns: 1fr;
+  }
+
+  .report-stat-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .report-stat-row span {
+    width: auto;
   }
 
   .nav-cluster {

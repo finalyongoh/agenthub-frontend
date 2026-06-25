@@ -41,6 +41,7 @@ const router = createRouter({
     { path: '/watchlist', name: 'watchlist', component: WatchlistView },
     { path: '/community', name: 'community', component: CommunityView },
     { path: '/community/new', name: 'community-write', component: CommunityWriteView },
+    { path: '/community/:postId/edit', name: 'community-edit', component: CommunityWriteView },
     { path: '/community/:postId', name: 'community-detail', component: CommunityPostDetailView },
     { path: '/about', redirect: '/' },
   ],

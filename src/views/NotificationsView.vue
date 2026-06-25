@@ -96,7 +96,7 @@ onMounted(loadNotifications)
               <strong>{{ count }}</strong>
               <span>읽지 않음</span>
             </span>
-            <button v-if="count" class="ghost-button" type="button" @click="markAllRead">모두 읽음</button>
+            <button v-if="count" class="mark-all-button" type="button" @click="markAllRead">모두 읽음</button>
           </div>
         </div>
 
