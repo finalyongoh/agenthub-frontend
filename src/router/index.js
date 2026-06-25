@@ -39,9 +39,9 @@ const router = createRouter({
     { path: '/weekly-radar', redirect: '/weeklyreport' },
     { path: '/weeklyreport', name: 'weeklyreport', component: WeeklyRadarView },
     { path: '/watchlist', name: 'watchlist', component: WatchlistView },
-    { path: '/community', name: 'community', component: CommunityView, meta: { requiresAuth: true } },
-    { path: '/community/new', name: 'community-write', component: CommunityWriteView, meta: { requiresAuth: true } },
-    { path: '/community/:postId', name: 'community-detail', component: CommunityPostDetailView, meta: { requiresAuth: true } },
+    { path: '/community', name: 'community', component: CommunityView },
+    { path: '/community/new', name: 'community-write', component: CommunityWriteView },
+    { path: '/community/:postId', name: 'community-detail', component: CommunityPostDetailView },
     { path: '/about', redirect: '/' },
   ],
 })

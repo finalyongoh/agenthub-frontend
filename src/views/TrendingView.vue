@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowUpDown, CalendarDays, ChevronRight, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
+import { ArrowUpDown, CalendarDays, ChevronRight, SlidersHorizontal, Sparkles, Star, TrendingUp } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
@@ -177,13 +177,14 @@ onMounted(() => {
 <template>
   <PublicLayout>
     <main class="page-shell explore-shell">
-      <section class="page-toolbar">
+      <section v-if="isAuthenticated" class="page-toolbar">
         <div class="section-title">
           <h2>Explore</h2>
         </div>
       </section>
 
       <section v-if="!isAuthenticated" class="login-required-state">
+        <Sparkles :size="34" />
         <h1>로그인이 필요합니다</h1>
         <p>Trending 저장소와 분석 정보를 확인하려면 로그인해주세요.</p>
         <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>

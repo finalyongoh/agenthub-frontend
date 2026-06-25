@@ -31,6 +31,7 @@ onMounted(loadPosts)
   <PublicLayout>
     <main class="page-shell community-shell">
       <section v-if="!isAuthenticated" class="login-required-state">
+        <MessageSquarePlus :size="34" />
         <h1>로그인이 필요합니다</h1>
         <p>커뮤니티 게시판을 확인하려면 로그인해주세요.</p>
         <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>

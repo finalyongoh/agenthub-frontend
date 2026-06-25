@@ -89,6 +89,7 @@ async function loadLike() {
 }
 
 async function loadPage() {
+  if (!isAuthenticated.value) return
   await Promise.all([loadRepository(), loadDiscussions()])
   await Promise.all([loadComments(), loadLike()])
 }
@@ -142,7 +143,14 @@ onMounted(loadPage)
         Back to discussions
       </RouterLink>
 
-      <article v-if="discussion" class="discussion-article">
+      <section v-if="!isAuthenticated" class="login-required-state">
+        <ThumbsUp :size="34" />
+        <h1>로그인이 필요합니다</h1>
+        <p>레포 discussion을 확인하려면 로그인해주세요.</p>
+        <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
+      </section>
+
+      <article v-else-if="discussion" class="discussion-article">
         <header class="discussion-article-header">
           <span class="trend-card-label">{{ repository.name }} discussion</span>
           <h1>{{ discussion.title }}</h1>

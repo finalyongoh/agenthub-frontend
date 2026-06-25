@@ -3,7 +3,7 @@ import { ArrowLeft, Image as ImageIcon, MessageSquarePlus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
-import { discussionApi, repositoryApi } from '@/lib/api'
+import { discussionApi, isAuthenticated, repositoryApi } from '@/lib/api'
 import { fallbackRepositories } from '@/lib/mockData'
 
 const route = useRoute()
@@ -36,6 +36,7 @@ async function loadDiscussions() {
 }
 
 async function loadPage() {
+  if (!isAuthenticated.value) return
   await Promise.all([loadRepository(), loadDiscussions()])
 }
 
@@ -51,6 +52,14 @@ onMounted(loadPage)
         Back to repository
       </RouterLink>
 
+      <section v-if="!isAuthenticated" class="login-required-state">
+        <MessageSquarePlus :size="34" />
+        <h1>로그인이 필요합니다</h1>
+        <p>레포 discussion을 확인하려면 로그인해주세요.</p>
+        <RouterLink class="mini-button accent" to="/login">로그인</RouterLink>
+      </section>
+
+      <template v-else>
       <section class="board-toolbar">
         <div class="section-title">
           <h2>{{ repository.name }} discussions</h2>
@@ -85,6 +94,7 @@ onMounted(loadPage)
           <p>이 레포에 대한 첫 discussion을 작성해보세요.</p>
         </article>
       </section>
+      </template>
     </main>
   </PublicLayout>
 </template>
