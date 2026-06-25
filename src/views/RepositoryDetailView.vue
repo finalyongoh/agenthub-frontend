@@ -1,6 +1,6 @@
 <script setup>
-import { ArrowLeft, Bookmark, ExternalLink, GitBranch, MessageSquare, Sparkles, Star, TrendingUp } from '@lucide/vue'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Activity, ArrowLeft, Bookmark, CalendarClock, ExternalLink, GitBranch, MessageSquare, Sparkles, Star, Tags } from '@lucide/vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
 import ReportButton from '@/components/ReportButton.vue'
@@ -15,7 +15,9 @@ const analysis = ref(null)
 const analysisState = ref('')
 const analysisError = ref('')
 const analysisPolling = ref(false)
+const analysisReportElement = ref(null)
 let analysisPollTimer = null
+let mermaidModule = null
 const bookmarked = ref(false)
 const bookmarkLoading = ref(false)
 const bookmarkError = ref('')
@@ -37,6 +39,7 @@ const currentAnalysisStatus = computed(() => {
   return analysisState.value || analysis.value?.status || repository.value?.analysisStatus || (repository.value?.hasAnalysis ? '준비됨' : '요청 전')
 })
 const analysisStatusLabel = computed(() => formatAnalysisStatus(currentAnalysisStatus.value))
+const isAnalysisBusy = computed(() => isActiveAnalysisStatus(currentAnalysisStatus.value))
 const parsedAnalysisResult = computed(() => {
   if (!analysis.value?.resultJson) return null
   try {
@@ -74,6 +77,55 @@ const analysisReportBody = computed(() => {
   )
 })
 const analysisReportText = computed(() => decodeHtmlEntities(String(analysisReportBody.value || '')).trim())
+const analysisReportHtml = computed(() => renderMarkdown(analysisReportText.value))
+const repoProfileItems = computed(() => [
+  {
+    label: '주요 언어',
+    value: repository.value?.language || '미확인',
+  },
+  {
+    label: '최근 업데이트',
+    value: formatDate(repository.value?.pushedAt || repository.value?.updatedAt),
+  },
+  {
+    label: 'Agent Score',
+    value: `${repository.value?.agentScore || 0}점`,
+  },
+])
+const repoInterestItems = computed(() => [
+  {
+    label: 'Stars',
+    value: formatNumber(repository.value?.stars),
+    icon: Star,
+  },
+  {
+    label: 'Forks',
+    value: formatNumber(repository.value?.forks),
+    icon: GitBranch,
+  },
+])
+const topTopics = computed(() => {
+  const topics = Array.isArray(repository.value?.topics)
+    ? repository.value.topics
+    : String(repository.value?.topics || '')
+        .split(',')
+        .map((topic) => topic.trim())
+        .filter(Boolean)
+  return topics.slice(0, 12)
+})
+const quickTakeText = computed(() => {
+  const name = repository.value?.fullName || repository.value?.name || '이 레포'
+  const category = repository.value?.agentCategory || repository.value?.language || 'AI 도구'
+  const topics = topTopics.value.slice(0, 3).join(', ')
+  const summary = readmePreviewParagraphs.value[0] || aboutDescription.value || ''
+  const topicText = topics ? `${topics} 흐름과 함께 살펴볼 만한` : '현재 수집된 신호를 기준으로 살펴볼 만한'
+
+  if (summary) {
+    return `${name}은 ${category} 영역의 레포입니다. ${topicText} 프로젝트이며, README 요약과 분석 결과를 함께 보면 실제 활용 방향을 더 빠르게 파악할 수 있어요.`
+  }
+
+  return `${name}은 ${category} 영역의 레포입니다. 아직 README 요약이 충분하지 않아, 분석 결과와 GitHub 원문을 함께 확인하는 것을 추천해요.`
+})
 const canToggleOriginalDescription = computed(() =>
   Boolean(repository.value?.descriptionKo && repository.value?.description && repository.value.descriptionKo !== repository.value.description),
 )
@@ -81,6 +133,13 @@ const canToggleOriginalDescription = computed(() =>
 function formatNumber(value) {
   if (!value) return '0'
   return Number(value).toLocaleString()
+}
+
+function formatDate(value) {
+  if (!value) return '최근 활동 없음'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '최근 활동 없음'
+  return new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' }).format(date)
 }
 
 function formatReadmePreview(source) {
@@ -123,6 +182,179 @@ function decodeHtmlEntities(value) {
     .replace(/&quot;|&#34;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&nbsp;/g, ' ')
+}
+
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function renderInlineMarkdown(value) {
+  return escapeHtml(value)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/\[([^\]]+)]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+}
+
+function renderMarkdown(source) {
+  const markdown = String(source || '')
+    .trim()
+    .replace(/([^\n])\s+(\d+\.\s+)/g, '$1\n$2')
+  if (!markdown) return ''
+
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n')
+  const html = []
+  let paragraph = []
+  let listItems = []
+  let listType = ''
+  let inCodeBlock = false
+  let codeLines = []
+  let codeBlockLanguage = ''
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return
+    html.push(`<p>${renderInlineMarkdown(paragraph.join(' '))}</p>`)
+    paragraph = []
+  }
+
+  const flushList = () => {
+    if (!listItems.length) return
+    const tag = listType === 'ol' ? 'ol' : 'ul'
+    html.push(`<${tag}>${listItems.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join('')}</${tag}>`)
+    listItems = []
+    listType = ''
+  }
+
+  const flushCodeBlock = () => {
+    if (!codeLines.length) return
+    const code = codeLines.join('\n').trim()
+    if (isMermaidCode(codeBlockLanguage, code)) {
+      html.push(`<pre class="mermaid">${escapeHtml(code)}</pre>`)
+    } else {
+      html.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`)
+    }
+    codeLines = []
+    codeBlockLanguage = ''
+  }
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd()
+
+    const codeFence = line.trim().match(/^```(\w+)?/)
+    if (codeFence) {
+      if (inCodeBlock) {
+        flushCodeBlock()
+        inCodeBlock = false
+      } else {
+        flushParagraph()
+        flushList()
+        inCodeBlock = true
+        codeBlockLanguage = codeFence[1] || ''
+      }
+      continue
+    }
+
+    if (inCodeBlock) {
+      codeLines.push(rawLine)
+      continue
+    }
+
+    if (!line.trim()) {
+      flushParagraph()
+      flushList()
+      continue
+    }
+
+    const heading = line.match(/^(#{1,4})\s+(.+)$/)
+    if (heading) {
+      flushParagraph()
+      flushList()
+      const level = Math.min(heading[1].length + 2, 5)
+      html.push(`<h${level}>${renderInlineMarkdown(heading[2].trim())}</h${level}>`)
+      continue
+    }
+
+    const list = line.match(/^\s*[-*]\s+(.+)$/)
+    if (list) {
+      flushParagraph()
+      if (listType && listType !== 'ul') flushList()
+      listType = 'ul'
+      listItems.push(list[1].trim())
+      continue
+    }
+
+    const orderedList = line.match(/^\s*\d+[.)]\s+(.+)$/)
+    if (orderedList) {
+      flushParagraph()
+      if (listType && listType !== 'ol') flushList()
+      listType = 'ol'
+      listItems.push(orderedList[1].trim())
+      continue
+    }
+
+    paragraph.push(line.trim())
+  }
+
+  flushCodeBlock()
+  flushParagraph()
+  flushList()
+
+  return html.join('')
+}
+
+function isMermaidCode(language, code) {
+  return (
+    String(language || '').toLowerCase() === 'mermaid' ||
+    /^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|journey|gantt|pie|mindmap|timeline)\b/.test(code.trim())
+  )
+}
+
+async function renderMermaidDiagrams() {
+  await nextTick()
+  const nodes = Array.from(analysisReportElement.value?.querySelectorAll('.mermaid') || [])
+  if (!nodes.length) return
+
+  try {
+    const mermaid = await loadMermaid()
+    nodes.forEach((node) => node.removeAttribute('data-processed'))
+    await mermaid.run({ nodes, suppressErrors: true })
+  } catch (error) {
+    console.warn('Mermaid diagram rendering failed.', error)
+  }
+}
+
+async function loadMermaid() {
+  if (mermaidModule) return mermaidModule
+
+  const module = await import('mermaid')
+  mermaidModule = module.default
+  mermaidModule.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    theme: 'base',
+    flowchart: {
+      htmlLabels: true,
+      nodeSpacing: 56,
+      rankSpacing: 72,
+      padding: 18,
+      wrappingWidth: 220,
+    },
+    themeVariables: {
+      primaryColor: '#eaf6ff',
+      primaryTextColor: '#172033',
+      primaryBorderColor: '#b8d8ee',
+      lineColor: '#0b7db7',
+      fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      fontSize: '16px',
+    },
+  })
+  return mermaidModule
 }
 
 function formatAnalysisStatus(status) {
@@ -338,7 +570,10 @@ watch(repositoryId, () => {
   showOriginalDescription.value = false
   loadDetail()
 })
-onMounted(loadDetail)
+watch(analysisReportHtml, renderMermaidDiagrams, { flush: 'post' })
+onMounted(() => {
+  loadDetail()
+})
 onBeforeUnmount(stopAnalysisPolling)
 </script>
 
@@ -398,24 +633,18 @@ onBeforeUnmount(stopAnalysisPolling)
 
       <section class="repository-detail-grid">
         <article class="detail-panel">
-          <h2>Repository signal</h2>
-          <div class="metric-row">
-            <div class="metric-card">
-              <span>Stars</span>
-              <strong><Star :size="18" /> {{ formatNumber(repository.stars) }}</strong>
+          <section class="quick-take-card" aria-label="레포 빠른 판단">
+            <div class="quick-take-icon">
+              <Sparkles :size="20" />
             </div>
-            <div class="metric-card">
-              <span>Forks</span>
-              <strong><GitBranch :size="18" /> {{ formatNumber(repository.forks) }}</strong>
+            <div>
+              <h2>인사이트</h2>
+              <p>{{ quickTakeText }}</p>
             </div>
-            <div class="metric-card">
-              <span class="metric-label-with-help">Agent Score <ScoreHelp /></span>
-              <strong>{{ repository.agentScore || 0 }}</strong>
-            </div>
-          </div>
+          </section>
 
           <div class="detail-copy">
-            <h3>README Summary</h3>
+            <h3>README 요약</h3>
             <template v-if="readmePreviewParagraphs.length">
               <p v-for="paragraph in readmePreviewParagraphs" :key="paragraph">{{ paragraph }}</p>
             </template>
@@ -423,11 +652,13 @@ onBeforeUnmount(stopAnalysisPolling)
           </div>
 
           <div class="analysis-actions">
-            <p class="analysis-state">
-              분석 상태:
-              {{ analysisStatusLabel }}
-              <span v-if="analysisPolling"> · 갱신 중</span>
-            </p>
+            <div class="analysis-status-card" aria-label="분석 상태">
+              <span class="analysis-status-label">분석 상태</span>
+              <strong class="analysis-status-pill">
+                <span v-if="isAnalysisBusy" class="analysis-spinner" aria-hidden="true"></span>
+                {{ analysisStatusLabel }}
+              </strong>
+            </div>
             <ReportButton
               v-if="analysis?.analysisId || repository.analysisId"
               target-type="REPOSITORY_ANALYSIS"
@@ -444,10 +675,13 @@ onBeforeUnmount(stopAnalysisPolling)
             <p>{{ analysis.errorMessage }}</p>
           </div>
 
-          <div v-if="analysisReportText" class="detail-copy analysis-report-copy">
-            <h3>{{ analysisReportTitle }}</h3>
-            <pre class="analysis-report-raw">{{ analysisReportText }}</pre>
-          </div>
+          <section v-if="analysisReportText" class="analysis-report-card" aria-label="AgentTrace 분석 보고서">
+            <div class="analysis-report-header">
+              <span class="report-kicker">AgentTrace Report</span>
+              <h3>{{ analysisReportTitle }}</h3>
+            </div>
+            <div ref="analysisReportElement" class="analysis-markdown" v-html="analysisReportHtml"></div>
+          </section>
 
           <div v-else-if="analysisSummary" class="detail-copy">
             <h3>Analysis summary</h3>
@@ -460,18 +694,37 @@ onBeforeUnmount(stopAnalysisPolling)
           </div>
         </article>
 
-        <aside class="detail-panel">
-          <h2><TrendingUp :size="22" /> Momentum profile</h2>
-          <div class="chart-surface compact-chart">
-            <div class="bar" style="height: 44%"></div>
-            <div class="bar" style="height: 62%"></div>
-            <div class="bar" style="height: 58%"></div>
-            <div class="bar" style="height: 82%"></div>
-            <div class="bar" style="height: 94%"></div>
+        <aside class="detail-panel repo-profile-panel">
+          <h2><Activity :size="22" /> Repository 정보</h2>
+          <div class="repo-profile-list">
+            <div v-for="item in repoProfileItems" :key="item.label" class="repo-profile-item">
+              <span class="repo-profile-label">
+                {{ item.label }}
+                <ScoreHelp v-if="item.label === 'Agent Score'" />
+              </span>
+              <strong>{{ item.value }}</strong>
+            </div>
+            <div class="repo-profile-item repo-interest-item">
+              <span class="repo-profile-label">관심도</span>
+              <div class="repo-interest-grid">
+                <div v-for="item in repoInterestItems" :key="item.label" class="repo-interest-metric">
+                  <component :is="item.icon" :size="17" />
+                  <span>{{ item.label }}</span>
+                  <strong>{{ item.value }}</strong>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="tag-row">
-            <span v-if="repository.language" class="tag">{{ repository.language }}</span>
-            <span v-for="topic in repository.topics" :key="topic" class="tag">{{ topic }}</span>
+          <div class="repo-topic-block">
+            <h3><Tags :size="16" /> 주요 토픽</h3>
+            <div v-if="topTopics.length" class="tag-row">
+              <span v-for="topic in topTopics" :key="topic" class="tag">{{ topic }}</span>
+            </div>
+            <p v-else class="muted-copy">등록된 토픽이 없습니다.</p>
+          </div>
+          <div class="repo-profile-note">
+            <CalendarClock :size="17" />
+            <span>최근 업데이트와 Agent Score를 함께 보면 지금 살펴볼 가치가 있는 레포인지 빠르게 판단할 수 있어요.</span>
           </div>
         </aside>
       </section>
