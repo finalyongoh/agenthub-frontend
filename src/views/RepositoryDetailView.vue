@@ -176,15 +176,18 @@ async function loadBookmarkStatus() {
 async function requestAnalysis() {
   if (!repository.value?.id) return
 
+  console.log('🚀 분석 요청 시작:', repository.value.id)
   analysisError.value = ''
   try {
     const data = await repositoryApi.analysis(repository.value.id)
+    console.log('✅ 분석 요청 성공:', data)
     analysis.value = data
     analysisState.value = data?.status || 'requested'
     if (isActiveAnalysisStatus(data?.status)) {
       startAnalysisPolling()
     }
   } catch (requestError) {
+    console.error('❌ 분석 요청 실패:', requestError)
     analysisState.value = 'unavailable'
     analysisError.value = requestError.message || '분석을 요청하지 못했습니다.'
   }
