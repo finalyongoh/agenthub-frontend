@@ -194,6 +194,9 @@ export const repositoryApi = {
       method: 'POST',
     })
   },
+  analysisStatus(repositoryId) {
+    return apiRequest(`/api/repositories/${repositoryId}/analysis`)
+  },
   bookmark(repositoryId) {
     return apiRequest(`/api/repositories/${repositoryId}/bookmark`, {
       method: 'POST',
