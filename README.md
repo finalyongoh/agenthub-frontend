@@ -65,10 +65,10 @@ src/
 
 ## 로컬 실행
 
-백엔드가 `http://localhost:8080`에서 떠 있어야 합니다.
+Node.js **24.22.3**을 사용합니다 (`.node-version`, `package.json` engines, Docker 빌드 이미지와 동일). 잠금 파일을 기준으로 설치하며, 실제 데이터를 조회할 때는 백엔드가 `http://localhost:8080`에서 떠 있어야 합니다.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -78,15 +78,29 @@ npm run dev
 cp .env.local.example .env.local
 ```
 
+별도 API 주소로 배포할 때는 `.env.production.example`을 `.env.production`으로 복사하고 `VITE_API_BASE_URL`을 설정한 뒤 빌드합니다. `VITE_*` 값은 브라우저 번들에 공개되므로 비밀번호·API 키·인증 토큰을 넣지 않습니다. 실제 `.env`와 `.env.*` 파일은 Git과 Docker 빌드 컨텍스트에서 제외하고 예제만 공유합니다.
+
+세 저장소를 함께 설치하고 실행하는 방법은 백엔드의 [개발 환경 안내](../agenthub-backend/dev/README.md)를 참고합니다. VS Code 확장 추천과 공용 formatter/linter 설정은 `.vscode/`에 포함되어 있으며 개인 경로가 필요하지 않습니다.
+
 ## 명령
 
 ```bash
 npm run dev       # 개발 서버
 npm run build     # 프로덕션 빌드
 npm run preview   # 빌드 결과 확인
-npm run lint      # oxlint + eslint
+npm run check     # oxlint + eslint + 포맷 검증 (파일 변경 없음)
+npm run lint      # oxlint + eslint 자동 수정
 npm run format    # oxfmt
+npm test          # Vitest: API 세션·실패 처리, 로그인/OAuth 컴포넌트
+npm run test:e2e  # Playwright Chromium: 인증 가드, 세션 만료, Mermaid 렌더링
+npm audit         # 개발 의존성 포함 취약점 점검
 ```
+
+브라우저 테스트를 처음 실행할 때는 `npx playwright install chromium`으로 테스트용 브라우저를 설치합니다. Linux CI에서 OS 라이브러리까지 필요하면 `npx playwright install --with-deps chromium`을 사용합니다. E2E는 `127.0.0.1:4175`에서 독립 개발 서버를 실행하며, 포트가 사용 중이면 실패합니다. 모든 API 요청과 외부 HTTP 요청을 가로채므로 실행 중인 백엔드나 데이터베이스가 필요하지 않습니다. 실패 trace는 `test-results/`에 남습니다.
+
+변경 후에는 `npm run check`, `npm test`, `npm run test:e2e`, `npm run build`, `npm audit`를 실행합니다. `npm run check`는 테스트를 포함하지 않는 읽기 전용 검사 명령입니다.
+
+Mermaid 12의 보안 수정 버전을 사용하며 기존 다이어그램의 dagre 레이아웃과 classic 스타일을 명시했습니다. Mermaid를 사용하는 분석 보고서는 ES2024 / Safari 17.4 이상을 요구합니다 ([업스트림 릴리스 안내](https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.0.0)).
 
 ## 소셜 로그인
 

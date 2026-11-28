@@ -10,6 +10,7 @@ const error = ref('')
 onMounted(async () => {
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
   const accessToken = params.get('accessToken')
+  window.history.replaceState(null, '', '/oauth/callback')
 
   if (!accessToken) {
     error.value = '소셜 로그인 토큰을 확인할 수 없습니다.'
@@ -20,7 +21,6 @@ onMounted(async () => {
     saveSession({ accessToken, user: null })
     const user = await authApi.me()
     saveSession({ accessToken, user })
-    window.history.replaceState(null, '', '/oauth/callback')
     router.replace('/')
   } catch (err) {
     saveSession(null)
