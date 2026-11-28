@@ -10,33 +10,38 @@
     "lint": "run-s lint:oxlint lint:eslint",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "oxfmt src/",
+    "format": "oxfmt src/ tests/ vitest.config.js playwright.config.js",
     "lint:check": "oxlint . && eslint .",
-    "format:check": "oxfmt --check src/",
-    "check": "run-s lint:check format:check"
+    "format:check": "oxfmt --check src/ tests/ vitest.config.js playwright.config.js",
+    "check": "run-s lint:check format:check",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@lucide/vue": "^1.17.0",
-    "mermaid": "^11.15.0",
-    "vue": "^3.5.32",
+    "mermaid": "^12.4.0",
+    "vue": "^3.5.46",
     "vue-router": "^5.0.4"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@vitejs/plugin-vue": "^6.0.6",
-    "eslint": "^10.2.1",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-oxlint": "~1.60.0",
     "eslint-plugin-vue": "~10.8.0",
     "globals": "^17.5.0",
+    "jsdom": "^31.0.1",
     "npm-run-all2": "^8.0.4",
-    "oxfmt": "^0.45.0",
+    "oxfmt": "^0.80.0",
     "oxlint": "~1.60.0",
-    "vite": "^8.0.8",
+    "vite": "^8.4.0",
     "vite-plugin-vue-devtools": "^8.1.1",
+    "vitest": "^5.1.2",
     "vue-eslint-parser": "^10.4.1"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": "24.22.3"
   }
 }

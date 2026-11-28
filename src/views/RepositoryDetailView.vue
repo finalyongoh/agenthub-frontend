@@ -442,6 +442,8 @@ async function loadMermaid() {
     startOnLoad: false,
     securityLevel: 'strict',
     theme: 'base',
+    layout: 'dagre',
+    look: 'classic',
     flowchart: {
       htmlLabels: true,
       nodeSpacing: 56,
