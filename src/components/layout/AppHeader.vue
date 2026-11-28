@@ -87,13 +87,27 @@ onBeforeUnmount(() => {
         <Bell :size="21" />
         <span v-if="unreadCount" class="badge">{{ unreadCount }}</span>
       </RouterLink>
-      <button class="icon-button" type="button" :aria-label="isLightTheme ? 'Use dark mode' : 'Use light mode'" @click="toggleTheme">
+      <button
+        class="icon-button"
+        type="button"
+        :aria-label="isLightTheme ? 'Use dark mode' : 'Use light mode'"
+        @click="toggleTheme"
+      >
         <Moon v-if="isLightTheme" :size="21" />
         <Sun v-else :size="21" />
       </button>
       <template v-if="isAuthenticated">
-        <RouterLink class="avatar" to="/mypage" aria-label="My page" :title="currentUser?.nickname || currentUser?.email || 'User'">
-          <img v-if="currentUser?.profileImageUrl" :src="currentUser.profileImageUrl" :alt="currentUser?.nickname || 'Profile'" />
+        <RouterLink
+          class="avatar"
+          to="/mypage"
+          aria-label="My page"
+          :title="currentUser?.nickname || currentUser?.email || 'User'"
+        >
+          <img
+            v-if="currentUser?.profileImageUrl"
+            :src="currentUser.profileImageUrl"
+            :alt="currentUser?.nickname || 'Profile'"
+          />
           <span v-else>{{ userInitial }}</span>
         </RouterLink>
         <button class="nav-cta logout-button" type="button" @click="logout">

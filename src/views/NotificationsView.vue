@@ -66,11 +66,15 @@ async function markAllRead() {
 }
 
 function typeLabel(type) {
-  return {
-    README_CHANGED: 'README',
-    METADATA_CHANGED: 'Repository',
-    ANALYSIS_COMPLETED: 'Analysis',
-  }[type] || type?.replaceAll('_', ' ') || 'Update'
+  return (
+    {
+      README_CHANGED: 'README',
+      METADATA_CHANGED: 'Repository',
+      ANALYSIS_COMPLETED: 'Analysis',
+    }[type] ||
+    type?.replaceAll('_', ' ') ||
+    'Update'
+  )
 }
 
 function formatDate(value) {
@@ -96,7 +100,9 @@ onMounted(loadNotifications)
               <strong>{{ count }}</strong>
               <span>읽지 않음</span>
             </span>
-            <button v-if="count" class="mark-all-button" type="button" @click="markAllRead">모두 읽음</button>
+            <button v-if="count" class="mark-all-button" type="button" @click="markAllRead">
+              모두 읽음
+            </button>
           </div>
         </div>
 

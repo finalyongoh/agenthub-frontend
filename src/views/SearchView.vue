@@ -1,5 +1,12 @@
 <script setup>
-import { Image as ImageIcon, MessageSquare, Search, SlidersHorizontal, Star, TrendingUp } from '@lucide/vue'
+import {
+  Image as ImageIcon,
+  MessageSquare,
+  Search,
+  SlidersHorizontal,
+  Star,
+  TrendingUp,
+} from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
@@ -37,7 +44,9 @@ const categories = [
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 const hasKeyword = computed(() => keyword.value.trim().length > 0)
-const matchingPosts = computed(() => posts.value.filter((post) => matchesPostKeyword(post, keyword.value)))
+const matchingPosts = computed(() =>
+  posts.value.filter((post) => matchesPostKeyword(post, keyword.value)),
+)
 const totalResultCount = computed(() => total.value + matchingPosts.value.length)
 const hasAnyResult = computed(() => repositories.value.length > 0 || matchingPosts.value.length > 0)
 const resultTitle = computed(() => {
@@ -75,7 +84,9 @@ function matchesPostKeyword(post, value) {
 
 function formatNumber(value) {
   if (!value) return '0'
-  return new Intl.NumberFormat('en', { notation: value >= 1000 ? 'compact' : 'standard' }).format(value)
+  return new Intl.NumberFormat('en', { notation: value >= 1000 ? 'compact' : 'standard' }).format(
+    value,
+  )
 }
 
 function normalizeRepository(repository) {
@@ -83,15 +94,17 @@ function normalizeRepository(repository) {
   const topics = Array.isArray(repository.topics)
     ? repository.topics
     : String(repository.topics || '')
-      .split(',')
-      .map((topic) => topic.trim())
-      .filter(Boolean)
+        .split(',')
+        .map((topic) => topic.trim())
+        .filter(Boolean)
 
   return {
     ...repository,
     owner: repository.owner || ownerFromFullName || 'unknown',
     name: repository.name || nameFromFullName || repository.fullName || 'repository',
-    fullName: repository.fullName || `${repository.owner || ownerFromFullName}/${repository.name || nameFromFullName}`,
+    fullName:
+      repository.fullName ||
+      `${repository.owner || ownerFromFullName}/${repository.name || nameFromFullName}`,
     description: repository.description || repository.readmeSummary || '레포 설명이 아직 없습니다.',
     descriptionKo: repository.descriptionKo || '',
     language: repository.language || '',
@@ -141,13 +154,18 @@ async function loadResults() {
       }),
       communityApi.listPosts(),
     ])
-    const normalizedRepositories = Array.isArray(data?.items) ? data.items.map(normalizeRepository) : []
-    const visibleRepositories = normalizedRepositories.filter((repository) => matchesKeyword(repository, keyword.value))
+    const normalizedRepositories = Array.isArray(data?.items)
+      ? data.items.map(normalizeRepository)
+      : []
+    const visibleRepositories = normalizedRepositories.filter((repository) =>
+      matchesKeyword(repository, keyword.value),
+    )
     repositories.value = visibleRepositories
     posts.value = Array.isArray(postData) ? postData : []
-    total.value = hasKeyword.value && visibleRepositories.length !== normalizedRepositories.length
-      ? visibleRepositories.length
-      : Number(data?.total || visibleRepositories.length)
+    total.value =
+      hasKeyword.value && visibleRepositories.length !== normalizedRepositories.length
+        ? visibleRepositories.length
+        : Number(data?.total || visibleRepositories.length)
     page.value = Number(data?.page || page.value)
   } catch (requestError) {
     repositories.value = []
@@ -207,12 +225,18 @@ onMounted(() => {
             <span class="eyebrow">레포 검색</span>
             <h1>{{ resultTitle }}</h1>
             <p>
-              저장소 이름, 설명, README 요약, 토픽, 언어를 기준으로 AgentHub에 수집된 레포를 찾아볼 수 있습니다.
+              저장소 이름, 설명, README 요약, 토픽, 언어를 기준으로 AgentHub에 수집된 레포를 찾아볼
+              수 있습니다.
             </p>
           </div>
           <form class="search-page-form" @submit.prevent="submitSearch">
             <Search :size="20" />
-            <input v-model="keyword" type="search" placeholder="레포 검색..." aria-label="레포 검색" />
+            <input
+              v-model="keyword"
+              type="search"
+              placeholder="레포 검색..."
+              aria-label="레포 검색"
+            />
             <button class="mini-button accent" type="submit">검색</button>
           </form>
         </section>
@@ -227,7 +251,13 @@ onMounted(() => {
               카테고리
               <select v-model="filters.category" @change="applyFilters">
                 <option value="">전체 카테고리</option>
-                <option v-for="category in categories" :key="category.value" :value="category.value">{{ category.label }}</option>
+                <option
+                  v-for="category in categories"
+                  :key="category.value"
+                  :value="category.value"
+                >
+                  {{ category.label }}
+                </option>
               </select>
             </label>
             <label>
@@ -295,9 +325,18 @@ onMounted(() => {
                       </div>
                       <p>{{ repository.descriptionKo || repository.description }}</p>
                       <div class="tag-row">
-                        <span v-if="repository.language" class="tag">{{ repository.language }}</span>
-                        <span v-if="repository.agentCategory" class="tag">{{ repository.agentCategory }}</span>
-                        <span v-for="topic in repository.topics?.slice(0, 3)" :key="topic" class="tag">{{ topic }}</span>
+                        <span v-if="repository.language" class="tag">{{
+                          repository.language
+                        }}</span>
+                        <span v-if="repository.agentCategory" class="tag">{{
+                          repository.agentCategory
+                        }}</span>
+                        <span
+                          v-for="topic in repository.topics?.slice(0, 3)"
+                          :key="topic"
+                          class="tag"
+                          >{{ topic }}</span
+                        >
                       </div>
                       <span class="velocity">
                         <TrendingUp :size="14" />
@@ -342,11 +381,21 @@ onMounted(() => {
               </section>
 
               <nav v-if="totalPages > 1" class="pagination-bar" aria-label="Search result pages">
-                <button class="mini-button" type="button" :disabled="page === 1 || loading" @click="goToPage(page - 1)">
+                <button
+                  class="mini-button"
+                  type="button"
+                  :disabled="page === 1 || loading"
+                  @click="goToPage(page - 1)"
+                >
                   이전
                 </button>
                 <span>{{ page }} / {{ totalPages }}</span>
-                <button class="mini-button" type="button" :disabled="page === totalPages || loading" @click="goToPage(page + 1)">
+                <button
+                  class="mini-button"
+                  type="button"
+                  :disabled="page === totalPages || loading"
+                  @click="goToPage(page + 1)"
+                >
                   다음
                 </button>
               </nav>

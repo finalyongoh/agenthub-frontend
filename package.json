@@ -7,10 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "run-s lint:*",
+    "lint": "run-s lint:oxlint lint:eslint",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "oxfmt src/"
+    "format": "oxfmt src/",
+    "lint:check": "oxlint . && eslint .",
+    "format:check": "oxfmt --check src/",
+    "check": "run-s lint:check format:check"
   },
   "dependencies": {
     "@lucide/vue": "^1.17.0",

@@ -46,7 +46,9 @@ function formatNumber(value) {
     <div class="repo-meta">
       <div class="tag-row">
         <span v-if="repository.language" class="tag">{{ repository.language }}</span>
-        <span v-for="topic in repository.topics?.slice(0, 2)" :key="topic" class="tag">{{ topic }}</span>
+        <span v-for="topic in repository.topics?.slice(0, 2)" :key="topic" class="tag">{{
+          topic
+        }}</span>
       </div>
       <span class="velocity">
         <TrendingUp :size="14" />
@@ -55,7 +57,13 @@ function formatNumber(value) {
       </span>
     </div>
 
-    <a class="card-link" :href="repository.htmlUrl" target="_blank" rel="noreferrer" aria-label="Open repository">
+    <a
+      class="card-link"
+      :href="repository.htmlUrl"
+      target="_blank"
+      rel="noreferrer"
+      aria-label="Open repository"
+    >
       <ExternalLink :size="16" />
     </a>
   </article>

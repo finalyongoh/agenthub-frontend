@@ -16,7 +16,9 @@ const error = ref('')
 const content = computed(() => report.value?.content || {})
 const repositories = computed(() => content.value.repositories || [])
 const featuredRepositories = computed(() => {
-  const byId = new Map(repositories.value.map((repository) => [repository.repository_id, repository]))
+  const byId = new Map(
+    repositories.value.map((repository) => [repository.repository_id, repository]),
+  )
   return (content.value.featured_repositories || [])
     .map((featured) => ({ ...byId.get(featured.repository_id), reason: featured.reason }))
     .filter((repository) => repository.repository_id)
@@ -37,7 +39,9 @@ const weeklyInsightLines = computed(() => {
   if (featuredNames.length) {
     lines.push(`${featuredNames.join(', ')} 같은 레포가 이번 주 주요 흐름을 보여줍니다.`)
   }
-  const recommendation = recommendations.value.find((item) => typeof item === 'string' && item.trim())
+  const recommendation = recommendations.value.find(
+    (item) => typeof item === 'string' && item.trim(),
+  )
   if (recommendation) {
     lines.push(recommendation)
   }
@@ -104,7 +108,9 @@ onMounted(async () => {
 
 function formatDate(value) {
   if (!value) return ''
-  return new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`))
+  return new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(
+    new Date(`${value}T00:00:00`),
+  )
 }
 
 function formatReportTitle(targetReport, full = false) {
@@ -152,101 +158,104 @@ function selectReport(selectedReport) {
 
       <div v-else class="report-layout">
         <article class="report-article">
-        <header class="report-header">
-          <div class="report-meta-line">
-            <span class="report-badge">Weekly report</span>
-            <span>{{ formatDate(report.periodStart) }} – {{ formatDate(report.periodEnd) }}</span>
-          </div>
-          <h1>{{ reportTitle }}</h1>
-          <div class="author-meta">
-            <div class="author-avatar">AH</div>
-            <div>
-              <strong>AgentHub Intelligence</strong>
-              <span>AI agent 오픈소스 흐름을 한국어로 요약합니다</span>
+          <header class="report-header">
+            <div class="report-meta-line">
+              <span class="report-badge">Weekly report</span>
+              <span>{{ formatDate(report.periodStart) }} – {{ formatDate(report.periodEnd) }}</span>
             </div>
-          </div>
-        </header>
-
-        <section class="intelligence-block">
-          <div class="report-section-title">
-            <Sparkles :size="24" />
-            <h2>이번 주 인사이트</h2>
-          </div>
-          <p>{{ executiveSummary }}</p>
-          <div class="report-signal-row">
-            <span v-for="signal in chartSignals.slice(0, 2)" :key="signal.label">
-              <TrendingUp :size="17" /> {{ signalLabel(signal.label) }}: {{ signal.value }}
-            </span>
-          </div>
-        </section>
-
-        <section class="report-section">
-          <div class="report-section-title">
-            <Flame :size="24" />
-            <h2>이번 주 주목할 레포</h2>
-          </div>
-          <div class="report-repo-grid">
-            <RouterLink
-              v-for="repository in featuredRepositories"
-              :key="repository.repository_id"
-              class="report-mini-card report-repository-link"
-              :to="`/repositories/${repository.repository_id}`"
-            >
-              <div class="report-mini-head">
-                <span class="repo-logo">{{ repository.full_name?.slice(0, 3) }}</span>
-                <div>
-                  <strong>{{ repository.full_name }}</strong>
-                  <span>{{ repository.category || 'AI Agent' }}</span>
-                </div>
+            <h1>{{ reportTitle }}</h1>
+            <div class="author-meta">
+              <div class="author-avatar">AH</div>
+              <div>
+                <strong>AgentHub Intelligence</strong>
+                <span>AI agent 오픈소스 흐름을 한국어로 요약합니다</span>
               </div>
-              <p>{{ repository.reason }}</p>
-              <div class="report-stat-row">
-                <span>{{ repository.language || 'Mixed' }}</span>
-                <span>⭐ {{ Number(repository.stars || 0).toLocaleString() }}</span>
-                <span>Score {{ repository.agent_score || 0 }}</span>
-              </div>
-            </RouterLink>
-          </div>
-        </section>
+            </div>
+          </header>
 
-        <section class="report-section split-report">
-          <div class="signal-board-copy">
+          <section class="intelligence-block">
             <div class="report-section-title">
-              <ChartLine :size="24" />
-              <h2>이번 주 핵심 지표</h2>
+              <Sparkles :size="24" />
+              <h2>이번 주 인사이트</h2>
             </div>
-            <p v-for="line in weeklyInsightLines" :key="line">
-              {{ line }}
-            </p>
-          </div>
-          <div class="report-metric-grid" aria-label="Weekly open-source AI signal metrics">
-            <div v-for="signal in chartSignals" :key="signal.label" class="report-metric-card">
-              <span>{{ signalLabel(signal.label) }}</span>
-              <strong>{{ signalValue(signal) }}</strong>
+            <p>{{ executiveSummary }}</p>
+            <div class="report-signal-row">
+              <span v-for="signal in chartSignals.slice(0, 2)" :key="signal.label">
+                <TrendingUp :size="17" /> {{ signalLabel(signal.label) }}: {{ signal.value }}
+              </span>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section class="report-section">
-          <div class="report-section-title">
-            <GitBranch :size="24" />
-            <h2>다음에 확인할 것</h2>
-          </div>
-          <div class="report-repo-grid">
-            <article v-for="recommendation in recommendations" :key="recommendation" class="report-mini-card">
-              <p>{{ recommendation }}</p>
-            </article>
-          </div>
-        </section>
+          <section class="report-section">
+            <div class="report-section-title">
+              <Flame :size="24" />
+              <h2>이번 주 주목할 레포</h2>
+            </div>
+            <div class="report-repo-grid">
+              <RouterLink
+                v-for="repository in featuredRepositories"
+                :key="repository.repository_id"
+                class="report-mini-card report-repository-link"
+                :to="`/repositories/${repository.repository_id}`"
+              >
+                <div class="report-mini-head">
+                  <span class="repo-logo">{{ repository.full_name?.slice(0, 3) }}</span>
+                  <div>
+                    <strong>{{ repository.full_name }}</strong>
+                    <span>{{ repository.category || 'AI Agent' }}</span>
+                  </div>
+                </div>
+                <p>{{ repository.reason }}</p>
+                <div class="report-stat-row">
+                  <span>{{ repository.language || 'Mixed' }}</span>
+                  <span>⭐ {{ Number(repository.stars || 0).toLocaleString() }}</span>
+                  <span>Score {{ repository.agent_score || 0 }}</span>
+                </div>
+              </RouterLink>
+            </div>
+          </section>
 
-        <section v-if="content.limitations?.length" class="report-section">
-          <div class="report-section-title">
-            <CalendarDays :size="24" />
-            <h2>데이터 참고사항</h2>
-          </div>
-          <p v-for="limitation in content.limitations" :key="limitation">{{ limitation }}</p>
-        </section>
+          <section class="report-section split-report">
+            <div class="signal-board-copy">
+              <div class="report-section-title">
+                <ChartLine :size="24" />
+                <h2>이번 주 핵심 지표</h2>
+              </div>
+              <p v-for="line in weeklyInsightLines" :key="line">
+                {{ line }}
+              </p>
+            </div>
+            <div class="report-metric-grid" aria-label="Weekly open-source AI signal metrics">
+              <div v-for="signal in chartSignals" :key="signal.label" class="report-metric-card">
+                <span>{{ signalLabel(signal.label) }}</span>
+                <strong>{{ signalValue(signal) }}</strong>
+              </div>
+            </div>
+          </section>
 
+          <section class="report-section">
+            <div class="report-section-title">
+              <GitBranch :size="24" />
+              <h2>다음에 확인할 것</h2>
+            </div>
+            <div class="report-repo-grid">
+              <article
+                v-for="recommendation in recommendations"
+                :key="recommendation"
+                class="report-mini-card"
+              >
+                <p>{{ recommendation }}</p>
+              </article>
+            </div>
+          </section>
+
+          <section v-if="content.limitations?.length" class="report-section">
+            <div class="report-section-title">
+              <CalendarDays :size="24" />
+              <h2>데이터 참고사항</h2>
+            </div>
+            <p v-for="limitation in content.limitations" :key="limitation">{{ limitation }}</p>
+          </section>
         </article>
 
         <aside class="report-sidebar" aria-label="다른 weekly report">
@@ -262,11 +271,15 @@ function selectReport(selectedReport) {
               type="button"
               @click="selectReport(previous)"
             >
-              <span>{{ formatDate(previous.periodStart) }} – {{ formatDate(previous.periodEnd) }}</span>
+              <span
+                >{{ formatDate(previous.periodStart) }} – {{ formatDate(previous.periodEnd) }}</span
+              >
               <strong>{{ formatReportTitle(previous) }}</strong>
               <p>{{ reportSummary(previous) }}</p>
             </button>
-            <p v-if="!previousReports.length" class="report-sidebar-empty">아직 다른 리포트가 없습니다.</p>
+            <p v-if="!previousReports.length" class="report-sidebar-empty">
+              아직 다른 리포트가 없습니다.
+            </p>
           </div>
         </aside>
       </div>

@@ -74,8 +74,13 @@ onMounted(loadPosts)
           <div class="community-post-content">
             <strong>{{ post.title }}</strong>
             <span class="community-post-meta">
-              <span>{{ post.author || 'AgentHub user' }} · {{ post.createdAt?.slice(0, 10) || 'Today' }}</span>
-              <span v-if="post.hasImage" class="post-image-indicator"><ImageIcon :size="14" /> Image</span>
+              <span
+                >{{ post.author || 'AgentHub user' }} ·
+                {{ post.createdAt?.slice(0, 10) || 'Today' }}</span
+              >
+              <span v-if="post.hasImage" class="post-image-indicator"
+                ><ImageIcon :size="14" /> Image</span
+              >
             </span>
           </div>
         </RouterLink>

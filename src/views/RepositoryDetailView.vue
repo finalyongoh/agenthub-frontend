@@ -1,5 +1,16 @@
 <script setup>
-import { Activity, ArrowLeft, Bookmark, CalendarClock, ExternalLink, GitBranch, MessageSquare, Sparkles, Star, Tags } from '@lucide/vue'
+import {
+  Activity,
+  ArrowLeft,
+  Bookmark,
+  CalendarClock,
+  ExternalLink,
+  GitBranch,
+  MessageSquare,
+  Sparkles,
+  Star,
+  Tags,
+} from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
@@ -24,22 +35,36 @@ const bookmarkError = ref('')
 const showOriginalDescription = ref(false)
 
 const repositoryId = computed(() => route.params.id)
-const fallbackRepository = computed(() => fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)))
-const repository = computed(() => detail.value || fallbackRepository.value || fallbackRepositories[0])
+const fallbackRepository = computed(() =>
+  fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)),
+)
+const repository = computed(
+  () => detail.value || fallbackRepository.value || fallbackRepositories[0],
+)
 const readmePreviewParagraphs = computed(() => {
   const source = repository.value?.readmeSummary || repository.value?.readmePreview || ''
   return formatReadmePreview(source)
 })
 const aboutDescription = computed(() => {
-  if (showOriginalDescription.value) return repository.value?.description || repository.value?.descriptionKo || ''
+  if (showOriginalDescription.value)
+    return repository.value?.description || repository.value?.descriptionKo || ''
   return repository.value?.descriptionKo || repository.value?.description || ''
 })
 const currentAnalysisStatus = computed(() => {
   if (loading.value) return '로딩 중'
-  return analysisState.value || analysis.value?.status || repository.value?.analysisStatus || (repository.value?.hasAnalysis ? '준비됨' : '요청 전')
+  return (
+    analysisState.value ||
+    analysis.value?.status ||
+    repository.value?.analysisStatus ||
+    (repository.value?.hasAnalysis ? '준비됨' : '요청 전')
+  )
 })
 const analysisStatusLabel = computed(() => formatAnalysisStatus(currentAnalysisStatus.value))
-const isAnalysisBusy = computed(() => ['PROCESSING', 'RUNNING', 'IN_PROGRESS'].includes(String(currentAnalysisStatus.value || '').toUpperCase()))
+const isAnalysisBusy = computed(() =>
+  ['PROCESSING', 'RUNNING', 'IN_PROGRESS'].includes(
+    String(currentAnalysisStatus.value || '').toUpperCase(),
+  ),
+)
 const parsedAnalysisResult = computed(() => {
   if (!analysis.value?.resultJson) return null
   try {
@@ -52,7 +77,13 @@ const parsedAnalysisResult = computed(() => {
 const analysisSummary = computed(() => {
   const result = parsedAnalysisResult.value
   if (!result) return ''
-  return result.summary || result.analysis_summary || result.readme_summary || result.report?.summary || ''
+  return (
+    result.summary ||
+    result.analysis_summary ||
+    result.readme_summary ||
+    result.report?.summary ||
+    ''
+  )
 })
 const analysisReportTitle = computed(() => {
   const result = parsedAnalysisResult.value
@@ -119,7 +150,9 @@ const quickTakeText = computed(() => {
   const category = repository.value?.agentCategory || repository.value?.language || 'AI 도구'
   const topics = topTopics.value.slice(0, 3).join(', ')
   const summary = readmePreviewParagraphs.value[0] || aboutDescription.value || ''
-  const topicText = topics ? `${topics} 흐름과 함께 살펴볼 만한` : '현재 수집된 신호를 기준으로 살펴볼 만한'
+  const topicText = topics
+    ? `${topics} 흐름과 함께 살펴볼 만한`
+    : '현재 수집된 신호를 기준으로 살펴볼 만한'
 
   if (summary) {
     return `${name}은 ${category} 영역의 레포입니다. ${topicText} 프로젝트이며, README 요약과 분석 결과를 함께 보면 실제 활용 방향을 더 빠르게 파악할 수 있어요.`
@@ -128,7 +161,11 @@ const quickTakeText = computed(() => {
   return `${name}은 ${category} 영역의 레포입니다. 아직 README 요약이 충분하지 않아, 분석 결과와 GitHub 원문을 함께 확인하는 것을 추천해요.`
 })
 const canToggleOriginalDescription = computed(() =>
-  Boolean(repository.value?.descriptionKo && repository.value?.description && repository.value.descriptionKo !== repository.value.description),
+  Boolean(
+    repository.value?.descriptionKo &&
+    repository.value?.description &&
+    repository.value.descriptionKo !== repository.value.description,
+  ),
 )
 
 function formatNumber(value) {
@@ -140,7 +177,11 @@ function formatDate(value) {
   if (!value) return '최근 활동 없음'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '최근 활동 없음'
-  return new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat('ko-KR', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date)
 }
 
 function formatReadmePreview(source) {
@@ -191,7 +232,10 @@ function normalizeAnalysisReportText(value) {
     .replace(/\\n/g, '\n')
     .replace(/\\t/g, '  ')
     .replace(/\[확인 불가]\s*/g, '')
-    .replace(/([^\n])\s+((?:\*\*)?(?:프로젝트 설명|대상 독자|주요 기술|아키텍처 개요|프로젝트가 해결하는 문제|핵심 기능과 대표 사용 사례|전체 동작 방식)(?:\*\*)?\s*:)/g, '$1\n\n$2')
+    .replace(
+      /([^\n])\s+((?:\*\*)?(?:프로젝트 설명|대상 독자|주요 기술|아키텍처 개요|프로젝트가 해결하는 문제|핵심 기능과 대표 사용 사례|전체 동작 방식)(?:\*\*)?\s*:)/g,
+      '$1\n\n$2',
+    )
     .trim()
 }
 
@@ -218,7 +262,10 @@ function renderInlineMarkdown(value) {
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/__([^_]+)__/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/\[([^\]]+)]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+    .replace(
+      /\[([^\]]+)]\((https?:\/\/[^)\s]+)\)/g,
+      '<a href="$2" target="_blank" rel="noreferrer">$1</a>',
+    )
 }
 
 function renderMarkdown(source) {
@@ -245,7 +292,9 @@ function renderMarkdown(source) {
   const flushList = () => {
     if (!listItems.length) return
     const tag = listType === 'ol' ? 'ol' : 'ul'
-    html.push(`<${tag}>${listItems.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join('')}</${tag}>`)
+    html.push(
+      `<${tag}>${listItems.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join('')}</${tag}>`,
+    )
     listItems = []
     listType = ''
   }
@@ -330,7 +379,9 @@ function renderMarkdown(source) {
 function isMermaidCode(language, code) {
   return (
     String(language || '').toLowerCase() === 'mermaid' ||
-    /^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|journey|gantt|pie|mindmap|timeline)\b/.test(code.trim())
+    /^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|journey|gantt|pie|mindmap|timeline)\b/.test(
+      code.trim(),
+    )
   )
 }
 
@@ -403,7 +454,8 @@ async function loadMermaid() {
       primaryTextColor: '#172033',
       primaryBorderColor: '#b8d8ee',
       lineColor: '#0b7db7',
-      fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      fontFamily:
+        'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       fontSize: '16px',
     },
   })
@@ -422,9 +474,17 @@ function formatAnalysisStatus(status) {
 
 function isReadmeNoise(line) {
   const lower = line.toLowerCase()
-  const navigationWordCount = ['english', 'documentation', 'docs', 'blog', 'paper', 'twitter', 'slack', 'discord', 'forum'].filter((token) =>
-    lower.includes(token),
-  ).length
+  const navigationWordCount = [
+    'english',
+    'documentation',
+    'docs',
+    'blog',
+    'paper',
+    'twitter',
+    'slack',
+    'discord',
+    'forum',
+  ].filter((token) => lower.includes(token)).length
   const languageWordCount = [
     'english',
     'español',
@@ -591,7 +651,9 @@ function stopAnalysisPolling() {
 }
 
 function isActiveAnalysisStatus(status) {
-  return ['PENDING', 'PROCESSING', 'QUEUED', 'RUNNING', 'REQUESTED', 'IN_PROGRESS'].includes(String(status || '').toUpperCase())
+  return ['PENDING', 'PROCESSING', 'QUEUED', 'RUNNING', 'REQUESTED', 'IN_PROGRESS'].includes(
+    String(status || '').toUpperCase(),
+  )
 }
 
 async function toggleBookmark() {
@@ -656,149 +718,166 @@ onBeforeUnmount(stopAnalysisPolling)
       </section>
 
       <template v-else>
-      <section class="repository-detail-hero">
-        <div>
-          <p class="detail-eyebrow">{{ repository.agentCategory || 'AI frontier' }}</p>
-          <h1>{{ repository.fullName || `${repository.owner}/${repository.name}` }}</h1>
-          <div class="repository-about">
-            <p>{{ aboutDescription }}</p>
-            <button
-              v-if="canToggleOriginalDescription"
-              class="text-toggle-button"
-              type="button"
-              @click="showOriginalDescription = !showOriginalDescription"
-            >
-              {{ showOriginalDescription ? '번역으로 보기' : '원문 보기' }}
+        <section class="repository-detail-hero">
+          <div>
+            <p class="detail-eyebrow">{{ repository.agentCategory || 'AI frontier' }}</p>
+            <h1>{{ repository.fullName || `${repository.owner}/${repository.name}` }}</h1>
+            <div class="repository-about">
+              <p>{{ aboutDescription }}</p>
+              <button
+                v-if="canToggleOriginalDescription"
+                class="text-toggle-button"
+                type="button"
+                @click="showOriginalDescription = !showOriginalDescription"
+              >
+                {{ showOriginalDescription ? '번역으로 보기' : '원문 보기' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="detail-actions">
+            <button class="mini-button accent" type="button" @click="requestAnalysis">
+              <Sparkles :size="16" />
+              분석하기
             </button>
+            <button
+              class="mini-button bookmark-button"
+              :class="{ active: bookmarked }"
+              type="button"
+              :disabled="!isAuthenticated || bookmarkLoading"
+              :title="isAuthenticated ? '' : 'Sign in to bookmark repositories'"
+              @click="toggleBookmark"
+            >
+              <Bookmark :size="16" :fill="bookmarked ? 'currentColor' : 'none'" />
+              {{ bookmarkLoading ? '저장 중...' : bookmarked ? '저장됨' : '저장' }}
+            </button>
+            <RouterLink class="mini-button" :to="`/repositories/${repositoryId}/discussions`">
+              <MessageSquare :size="16" />
+              Discussion
+            </RouterLink>
+            <a class="mini-button" :href="repository.htmlUrl" target="_blank" rel="noreferrer">
+              <ExternalLink :size="16" />
+              GitHub
+            </a>
           </div>
-        </div>
+        </section>
 
-        <div class="detail-actions">
-          <button class="mini-button accent" type="button" @click="requestAnalysis">
-            <Sparkles :size="16" />
-            분석하기
-          </button>
-          <button
-            class="mini-button bookmark-button"
-            :class="{ active: bookmarked }"
-            type="button"
-            :disabled="!isAuthenticated || bookmarkLoading"
-            :title="isAuthenticated ? '' : 'Sign in to bookmark repositories'"
-            @click="toggleBookmark"
-          >
-            <Bookmark :size="16" :fill="bookmarked ? 'currentColor' : 'none'" />
-            {{ bookmarkLoading ? '저장 중...' : bookmarked ? '저장됨' : '저장' }}
-          </button>
-          <RouterLink class="mini-button" :to="`/repositories/${repositoryId}/discussions`">
-            <MessageSquare :size="16" />
-            Discussion
-          </RouterLink>
-          <a class="mini-button" :href="repository.htmlUrl" target="_blank" rel="noreferrer">
-            <ExternalLink :size="16" />
-            GitHub
-          </a>
-        </div>
-      </section>
+        <p v-if="bookmarkError" class="inline-error" role="alert">{{ bookmarkError }}</p>
 
-      <p v-if="bookmarkError" class="inline-error" role="alert">{{ bookmarkError }}</p>
+        <section class="repository-detail-grid">
+          <article class="detail-panel">
+            <section class="quick-take-card" aria-label="레포 빠른 판단">
+              <div class="quick-take-icon">
+                <Sparkles :size="20" />
+              </div>
+              <div>
+                <h2>인사이트</h2>
+                <p>{{ quickTakeText }}</p>
+              </div>
+            </section>
 
-      <section class="repository-detail-grid">
-        <article class="detail-panel">
-          <section class="quick-take-card" aria-label="레포 빠른 판단">
-            <div class="quick-take-icon">
-              <Sparkles :size="20" />
+            <div class="detail-copy">
+              <h3>README 요약</h3>
+              <template v-if="readmePreviewParagraphs.length">
+                <p v-for="paragraph in readmePreviewParagraphs" :key="paragraph">{{ paragraph }}</p>
+              </template>
+              <p v-else>README 요약이 아직 준비되지 않았습니다.</p>
             </div>
-            <div>
-              <h2>인사이트</h2>
-              <p>{{ quickTakeText }}</p>
+
+            <div class="analysis-actions">
+              <div class="analysis-status-card" aria-label="분석 상태">
+                <span class="analysis-status-label">분석 상태</span>
+                <strong class="analysis-status-pill">
+                  <span v-if="isAnalysisBusy" class="analysis-spinner" aria-hidden="true"></span>
+                  {{ analysisStatusLabel }}
+                </strong>
+              </div>
+              <ReportButton
+                v-if="analysis?.analysisId || repository.analysisId"
+                target-type="REPOSITORY_ANALYSIS"
+                :target-id="analysis?.analysisId || repository.analysisId"
+                label="분석결과 신고"
+                compact
+              />
             </div>
-          </section>
 
-          <div class="detail-copy">
-            <h3>README 요약</h3>
-            <template v-if="readmePreviewParagraphs.length">
-              <p v-for="paragraph in readmePreviewParagraphs" :key="paragraph">{{ paragraph }}</p>
-            </template>
-            <p v-else>README 요약이 아직 준비되지 않았습니다.</p>
-          </div>
+            <p v-if="analysisError" class="inline-error" role="alert">{{ analysisError }}</p>
 
-          <div class="analysis-actions">
-            <div class="analysis-status-card" aria-label="분석 상태">
-              <span class="analysis-status-label">분석 상태</span>
-              <strong class="analysis-status-pill">
-                <span v-if="isAnalysisBusy" class="analysis-spinner" aria-hidden="true"></span>
-                {{ analysisStatusLabel }}
-              </strong>
+            <div v-if="analysis?.errorMessage" class="detail-copy">
+              <h3>Analysis error</h3>
+              <p>{{ analysis.errorMessage }}</p>
             </div>
-            <ReportButton
-              v-if="analysis?.analysisId || repository.analysisId"
-              target-type="REPOSITORY_ANALYSIS"
-              :target-id="analysis?.analysisId || repository.analysisId"
-              label="분석결과 신고"
-              compact
-            />
-          </div>
 
-          <p v-if="analysisError" class="inline-error" role="alert">{{ analysisError }}</p>
+            <section
+              v-if="analysisReportText"
+              class="analysis-report-card"
+              aria-label="AgentTrace 분석 보고서"
+            >
+              <div class="analysis-report-header">
+                <span class="report-kicker">AgentTrace Report</span>
+                <h3>{{ analysisReportTitle }}</h3>
+              </div>
+              <div
+                ref="analysisReportElement"
+                class="analysis-markdown"
+                v-html="analysisReportHtml"
+              ></div>
+            </section>
 
-          <div v-if="analysis?.errorMessage" class="detail-copy">
-            <h3>Analysis error</h3>
-            <p>{{ analysis.errorMessage }}</p>
-          </div>
-
-          <section v-if="analysisReportText" class="analysis-report-card" aria-label="AgentTrace 분석 보고서">
-            <div class="analysis-report-header">
-              <span class="report-kicker">AgentTrace Report</span>
-              <h3>{{ analysisReportTitle }}</h3>
+            <div v-else-if="analysisSummary" class="detail-copy">
+              <h3>Analysis summary</h3>
+              <p>{{ analysisSummary }}</p>
             </div>
-            <div ref="analysisReportElement" class="analysis-markdown" v-html="analysisReportHtml"></div>
-          </section>
 
-          <div v-else-if="analysisSummary" class="detail-copy">
-            <h3>Analysis summary</h3>
-            <p>{{ analysisSummary }}</p>
-          </div>
-
-          <div v-else-if="parsedAnalysisResult" class="detail-copy">
-            <h3>Analysis result</h3>
-            <pre class="analysis-result-json">{{ JSON.stringify(parsedAnalysisResult, null, 2) }}</pre>
-          </div>
-        </article>
-
-        <aside class="detail-panel repo-profile-panel">
-          <h2><Activity :size="22" /> Repository 정보</h2>
-          <div class="repo-profile-list">
-            <div v-for="item in repoProfileItems" :key="item.label" class="repo-profile-item">
-              <span class="repo-profile-label">
-                {{ item.label }}
-                <ScoreHelp v-if="item.label === 'Agent Score'" />
-              </span>
-              <strong>{{ item.value }}</strong>
+            <div v-else-if="parsedAnalysisResult" class="detail-copy">
+              <h3>Analysis result</h3>
+              <pre class="analysis-result-json">{{
+                JSON.stringify(parsedAnalysisResult, null, 2)
+              }}</pre>
             </div>
-            <div class="repo-profile-item repo-interest-item">
-              <span class="repo-profile-label">관심도</span>
-              <div class="repo-interest-grid">
-                <div v-for="item in repoInterestItems" :key="item.label" class="repo-interest-metric">
-                  <component :is="item.icon" :size="17" />
-                  <span>{{ item.label }}</span>
-                  <strong>{{ item.value }}</strong>
+          </article>
+
+          <aside class="detail-panel repo-profile-panel">
+            <h2><Activity :size="22" /> Repository 정보</h2>
+            <div class="repo-profile-list">
+              <div v-for="item in repoProfileItems" :key="item.label" class="repo-profile-item">
+                <span class="repo-profile-label">
+                  {{ item.label }}
+                  <ScoreHelp v-if="item.label === 'Agent Score'" />
+                </span>
+                <strong>{{ item.value }}</strong>
+              </div>
+              <div class="repo-profile-item repo-interest-item">
+                <span class="repo-profile-label">관심도</span>
+                <div class="repo-interest-grid">
+                  <div
+                    v-for="item in repoInterestItems"
+                    :key="item.label"
+                    class="repo-interest-metric"
+                  >
+                    <component :is="item.icon" :size="17" />
+                    <span>{{ item.label }}</span>
+                    <strong>{{ item.value }}</strong>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-          <div class="repo-topic-block">
-            <h3><Tags :size="16" /> 주요 토픽</h3>
-            <div v-if="topTopics.length" class="tag-row">
-              <span v-for="topic in topTopics" :key="topic" class="tag">{{ topic }}</span>
+            <div class="repo-topic-block">
+              <h3><Tags :size="16" /> 주요 토픽</h3>
+              <div v-if="topTopics.length" class="tag-row">
+                <span v-for="topic in topTopics" :key="topic" class="tag">{{ topic }}</span>
+              </div>
+              <p v-else class="muted-copy">등록된 토픽이 없습니다.</p>
             </div>
-            <p v-else class="muted-copy">등록된 토픽이 없습니다.</p>
-          </div>
-          <div class="repo-profile-note">
-            <CalendarClock :size="17" />
-            <span>최근 업데이트와 Agent Score를 함께 보면 지금 살펴볼 가치가 있는 레포인지 빠르게 판단할 수 있어요.</span>
-          </div>
-        </aside>
-      </section>
+            <div class="repo-profile-note">
+              <CalendarClock :size="17" />
+              <span
+                >최근 업데이트와 Agent Score를 함께 보면 지금 살펴볼 가치가 있는 레포인지 빠르게
+                판단할 수 있어요.</span
+              >
+            </div>
+          </aside>
+        </section>
       </template>
     </main>
   </PublicLayout>

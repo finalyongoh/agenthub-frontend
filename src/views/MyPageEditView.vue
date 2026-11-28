@@ -18,7 +18,9 @@ const passwordForm = reactive({
 })
 
 const user = computed(() => currentUser.value || {})
-const userInitial = computed(() => user.value.nickname?.slice(0, 1) || user.value.email?.slice(0, 1)?.toUpperCase() || 'A')
+const userInitial = computed(
+  () => user.value.nickname?.slice(0, 1) || user.value.email?.slice(0, 1)?.toUpperCase() || 'A',
+)
 const loginProviderLabel = computed(() => {
   const provider = String(user.value.loginProvider || 'EMAIL').toUpperCase()
   if (provider === 'GITHUB') return 'GitHub'
@@ -75,10 +77,12 @@ async function changePassword() {
 
   passwordSaving.value = true
   try {
-    saveProfile(await authApi.changePassword({
-      currentPassword: passwordForm.currentPassword,
-      newPassword: passwordForm.newPassword,
-    }))
+    saveProfile(
+      await authApi.changePassword({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      }),
+    )
     passwordForm.currentPassword = ''
     passwordForm.newPassword = ''
     passwordMessage.value = '비밀번호가 변경되었습니다.'
@@ -101,11 +105,23 @@ onMounted(loadProfile)
       </RouterLink>
 
       <section class="mypage-profile">
-        <label class="mypage-avatar profile-image-picker" :title="profileSaving ? 'Uploading...' : 'Change profile image'">
-          <img v-if="user.profileImageUrl" :src="user.profileImageUrl" :alt="`${user.nickname || 'User'} profile`" />
+        <label
+          class="mypage-avatar profile-image-picker"
+          :title="profileSaving ? 'Uploading...' : 'Change profile image'"
+        >
+          <img
+            v-if="user.profileImageUrl"
+            :src="user.profileImageUrl"
+            :alt="`${user.nickname || 'User'} profile`"
+          />
           <span v-else>{{ userInitial }}</span>
           <span class="profile-image-overlay"><Camera :size="18" /></span>
-          <input type="file" accept=".jpg,.jpeg,image/jpeg,image/jpg,image/png,image/gif,image/webp" :disabled="profileSaving" @change="uploadProfileImage" />
+          <input
+            type="file"
+            accept=".jpg,.jpeg,image/jpeg,image/jpg,image/png,image/gif,image/webp"
+            :disabled="profileSaving"
+            @change="uploadProfileImage"
+          />
         </label>
         <div class="mypage-profile-copy">
           <span class="trend-card-label">Edit profile</span>
@@ -132,11 +148,22 @@ onMounted(loadProfile)
         <form class="mypage-password-form" @submit.prevent="changePassword">
           <label>
             Current password
-            <input v-model="passwordForm.currentPassword" type="password" autocomplete="current-password" required />
+            <input
+              v-model="passwordForm.currentPassword"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
           </label>
           <label>
             New password
-            <input v-model="passwordForm.newPassword" type="password" minlength="8" autocomplete="new-password" required />
+            <input
+              v-model="passwordForm.newPassword"
+              type="password"
+              minlength="8"
+              autocomplete="new-password"
+              required
+            />
           </label>
           <p v-if="passwordMessage" class="mypage-message">{{ passwordMessage }}</p>
           <button class="mini-button accent" type="submit" :disabled="passwordSaving">
