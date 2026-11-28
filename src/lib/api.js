@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 
 const TOKEN_KEY = 'agenthubToken'
 const USER_KEY = 'agenthubUser'
-const API_BASE_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE_URL || '')
+const API_BASE_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_API_BASE_URL || ''
 
 const initialToken = readStoredToken()
 
@@ -117,9 +117,10 @@ export async function apiRequest(path, options = {}) {
   const data = text ? safeParseJson(text) : null
 
   if (!res.ok) {
-    const message = res.status === 401
-      ? '로그인이 만료되었습니다. 다시 로그인해주세요.'
-      : errorMessage(data, `HTTP ${res.status}`)
+    const message =
+      res.status === 401
+        ? '로그인이 만료되었습니다. 다시 로그인해주세요.'
+        : errorMessage(data, `HTTP ${res.status}`)
 
     if (res.status === 401) {
       clearSession()

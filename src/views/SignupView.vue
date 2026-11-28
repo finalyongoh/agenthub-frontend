@@ -64,13 +64,26 @@ function startOAuth(provider) {
 
       <label>
         EMAIL
-        <input v-model="form.email" type="email" placeholder="you@example.com" autocomplete="email" required />
+        <input
+          v-model="form.email"
+          type="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+          required
+        />
       </label>
 
       <label>
         PASSWORD
         <div class="password-shell">
-          <input v-model="form.password" type="password" placeholder="••••••••" minlength="8" autocomplete="new-password" required />
+          <input
+            v-model="form.password"
+            type="password"
+            placeholder="••••••••"
+            minlength="8"
+            autocomplete="new-password"
+            required
+          />
           <Eye :size="20" />
         </div>
       </label>
@@ -96,9 +109,13 @@ function startOAuth(provider) {
         </button>
       </div>
 
-      <p class="auth-switch inside">Already part of the frontier? <RouterLink to="/login">Log in</RouterLink></p>
+      <p class="auth-switch inside">
+        Already part of the frontier? <RouterLink to="/login">Log in</RouterLink>
+      </p>
     </form>
 
-    <p class="legal-copy">By initializing an account, you agree to our Terms of Intelligence and Data Protocol.</p>
+    <p class="legal-copy">
+      By initializing an account, you agree to our Terms of Intelligence and Data Protocol.
+    </p>
   </AuthLayout>
 </template>

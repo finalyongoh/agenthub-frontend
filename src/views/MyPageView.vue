@@ -14,8 +14,12 @@ const unreadCount = ref(0)
 const posts = ref([])
 
 const user = computed(() => currentUser.value || {})
-const userInitial = computed(() => user.value.nickname?.slice(0, 1) || user.value.email?.slice(0, 1)?.toUpperCase() || 'A')
-const myPosts = computed(() => posts.value.filter((post) => String(post.userId) === String(user.value.id)))
+const userInitial = computed(
+  () => user.value.nickname?.slice(0, 1) || user.value.email?.slice(0, 1)?.toUpperCase() || 'A',
+)
+const myPosts = computed(() =>
+  posts.value.filter((post) => String(post.userId) === String(user.value.id)),
+)
 const loginProviderLabel = computed(() => {
   const provider = String(user.value.loginProvider || 'EMAIL').toUpperCase()
   if (provider === 'GITHUB') return 'GitHub'
@@ -62,7 +66,11 @@ onMounted(loadMyPage)
     <main class="page-shell mypage-shell">
       <section class="mypage-profile">
         <div class="mypage-avatar">
-          <img v-if="user.profileImageUrl" :src="user.profileImageUrl" :alt="`${user.nickname || 'User'} profile`" />
+          <img
+            v-if="user.profileImageUrl"
+            :src="user.profileImageUrl"
+            :alt="`${user.nickname || 'User'} profile`"
+          />
           <span v-else>{{ userInitial }}</span>
         </div>
         <div class="mypage-profile-copy">
@@ -111,9 +119,7 @@ onMounted(loadMyPage)
           </div>
 
           <div v-if="loading" class="mypage-empty">Loading...</div>
-          <div v-else-if="!bookmarks.length" class="mypage-empty">
-            아직 저장한 레포가 없습니다.
-          </div>
+          <div v-else-if="!bookmarks.length" class="mypage-empty">아직 저장한 레포가 없습니다.</div>
           <div v-else class="mypage-item-list">
             <RouterLink
               v-for="bookmark in bookmarks"
@@ -123,7 +129,10 @@ onMounted(loadMyPage)
             >
               <div>
                 <strong>{{ bookmark.repository.fullName }}</strong>
-                <span>{{ bookmark.repository.language || 'Mixed' }} · {{ Number(bookmark.repository.stars || 0).toLocaleString() }} stars</span>
+                <span
+                  >{{ bookmark.repository.language || 'Mixed' }} ·
+                  {{ Number(bookmark.repository.stars || 0).toLocaleString() }} stars</span
+                >
               </div>
               <ArrowUpRight :size="17" />
             </RouterLink>
@@ -140,9 +149,7 @@ onMounted(loadMyPage)
           </div>
 
           <div v-if="loading" class="mypage-empty">Loading...</div>
-          <div v-else-if="!myPosts.length" class="mypage-empty">
-            아직 작성한 게시글이 없습니다.
-          </div>
+          <div v-else-if="!myPosts.length" class="mypage-empty">아직 작성한 게시글이 없습니다.</div>
           <div v-else class="mypage-item-list">
             <RouterLink
               v-for="post in myPosts.slice(0, 4)"
@@ -152,14 +159,16 @@ onMounted(loadMyPage)
             >
               <div>
                 <strong>{{ post.title }}</strong>
-                <span>{{ post.createdAt?.slice(0, 10) }}<template v-if="post.hasImage"> · Image</template></span>
+                <span
+                  >{{ post.createdAt?.slice(0, 10)
+                  }}<template v-if="post.hasImage"> · Image</template></span
+                >
               </div>
               <ArrowUpRight :size="17" />
             </RouterLink>
           </div>
         </section>
       </div>
-
     </main>
   </PublicLayout>
 </template>

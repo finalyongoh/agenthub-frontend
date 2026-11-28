@@ -1,5 +1,8 @@
 name: Frontend CI
 
+permissions:
+  contents: read
+
 on:
   pull_request:
   push:
@@ -17,4 +20,5 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - run: npm run check
       - run: npm run build

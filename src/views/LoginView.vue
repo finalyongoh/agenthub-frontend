@@ -55,14 +55,26 @@ function startOAuth(provider) {
 
       <label>
         EMAIL
-        <input v-model="form.email" type="email" placeholder="you@example.com" autocomplete="email" required />
+        <input
+          v-model="form.email"
+          type="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+          required
+        />
       </label>
       <label>
         <span class="label-row">
           PASSWORD
           <a href="#">FORGOT?</a>
         </span>
-        <input v-model="form.password" type="password" placeholder="••••••••" autocomplete="current-password" required />
+        <input
+          v-model="form.password"
+          type="password"
+          placeholder="••••••••"
+          autocomplete="current-password"
+          required
+        />
       </label>
 
       <p v-if="error" class="form-error">{{ error }}</p>
@@ -72,7 +84,9 @@ function startOAuth(provider) {
       </button>
     </form>
 
-    <p class="auth-switch">New to the frontier? <RouterLink to="/signup">Request access</RouterLink></p>
+    <p class="auth-switch">
+      New to the frontier? <RouterLink to="/signup">Request access</RouterLink>
+    </p>
     <div class="auth-mini-links">
       <a href="#">SYSTEM STATUS</a>
       <a href="#">PRIVACY</a>

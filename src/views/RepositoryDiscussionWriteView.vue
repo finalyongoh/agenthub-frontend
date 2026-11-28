@@ -83,12 +83,19 @@ onBeforeUnmount(clearImage)
           <h2>New repository discussion</h2>
         </div>
         <input v-model="form.title" type="text" placeholder="Discussion title" />
-        <textarea v-model="form.body" placeholder="Ask or share something about this repository..." />
+        <textarea
+          v-model="form.body"
+          placeholder="Ask or share something about this repository..."
+        />
         <div class="post-image-uploader">
           <label class="post-image-select">
             <ImagePlus :size="18" />
             <span>{{ image ? image.name : 'Add image' }}</span>
-            <input type="file" accept=".jpg,.jpeg,image/jpeg,image/jpg,image/png,image/gif,image/webp" @change="selectImage" />
+            <input
+              type="file"
+              accept=".jpg,.jpeg,image/jpeg,image/jpg,image/png,image/gif,image/webp"
+              @change="selectImage"
+            />
           </label>
           <span class="muted-copy">JPG, JPEG, PNG, GIF or WebP · max 10MB</span>
         </div>

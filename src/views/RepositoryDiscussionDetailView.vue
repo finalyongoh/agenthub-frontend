@@ -19,24 +19,30 @@ const form = reactive({ body: '' })
 
 const repositoryId = computed(() => route.params.id)
 const discussionId = computed(() => route.params.discussionId)
-const fallbackRepository = computed(() => fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)))
-const repository = computed(() => repositoryDetail.value || fallbackRepository.value || fallbackRepositories[0])
+const fallbackRepository = computed(() =>
+  fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)),
+)
+const repository = computed(
+  () => repositoryDetail.value || fallbackRepository.value || fallbackRepositories[0],
+)
 
-const discussion = computed(() => (
-  discussions.value.find((item) => String(item.id) === String(discussionId.value)) || null
-))
+const discussion = computed(
+  () => discussions.value.find((item) => String(item.id) === String(discussionId.value)) || null,
+)
 const discussionList = computed(() => discussions.value)
-const discussionIndex = computed(() => (
+const discussionIndex = computed(() =>
   discussion.value
     ? discussionList.value.findIndex((item) => String(item.id) === String(discussion.value.id))
-    : -1
-))
-const previousDiscussion = computed(() => discussionIndex.value > 0 ? discussionList.value[discussionIndex.value - 1] : null)
-const nextDiscussion = computed(() => (
+    : -1,
+)
+const previousDiscussion = computed(() =>
+  discussionIndex.value > 0 ? discussionList.value[discussionIndex.value - 1] : null,
+)
+const nextDiscussion = computed(() =>
   discussionIndex.value >= 0 && discussionIndex.value < discussionList.value.length - 1
     ? discussionList.value[discussionIndex.value + 1]
-    : null
-))
+    : null,
+)
 
 function avatarLabel(name) {
   return (name || 'AH').slice(0, 2).toUpperCase()
@@ -122,7 +128,9 @@ async function submitComment() {
   }
 
   try {
-    const comment = await discussionApi.createComment(repositoryId.value, discussionId.value, { body: form.body.trim() })
+    const comment = await discussionApi.createComment(repositoryId.value, discussionId.value, {
+      body: form.body.trim(),
+    })
     comments.value = [...comments.value, comment]
     form.body = ''
     error.value = ''
@@ -156,7 +164,11 @@ onMounted(loadPage)
           <h1>{{ discussion.title }}</h1>
           <div class="discussion-meta">
             <span class="inline-author">
-              <img v-if="discussion.authorProfileImageUrl" :src="discussion.authorProfileImageUrl" :alt="`${discussion.author || 'User'} profile`" />
+              <img
+                v-if="discussion.authorProfileImageUrl"
+                :src="discussion.authorProfileImageUrl"
+                :alt="`${discussion.author || 'User'} profile`"
+              />
               <span v-else>{{ avatarLabel(discussion.author) }}</span>
               {{ discussion.author || 'AgentHub user' }}
             </span>
@@ -190,7 +202,12 @@ onMounted(loadPage)
           </div>
 
           <div class="article-like-zone">
-            <button class="like-button" :class="{ active: liked }" type="button" @click="toggleLike">
+            <button
+              class="like-button"
+              :class="{ active: liked }"
+              type="button"
+              @click="toggleLike"
+            >
               <ThumbsUp :size="20" />
               <span>{{ likeCount }}</span>
             </button>
@@ -222,7 +239,11 @@ onMounted(loadPage)
           <div class="comment-list">
             <article v-for="comment in comments" :key="comment.id" class="comment-card">
               <div class="comment-avatar" aria-hidden="true">
-                <img v-if="comment.authorProfileImageUrl" :src="comment.authorProfileImageUrl" :alt="`${comment.author || 'User'} profile`" />
+                <img
+                  v-if="comment.authorProfileImageUrl"
+                  :src="comment.authorProfileImageUrl"
+                  :alt="`${comment.author || 'User'} profile`"
+                />
                 <span v-else>{{ avatarLabel(comment.author) }}</span>
               </div>
               <div class="comment-content">

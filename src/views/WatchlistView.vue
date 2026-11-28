@@ -23,7 +23,13 @@ const sortedBookmarks = computed(() => {
   const keyword = search.value.trim().toLowerCase()
   const filtered = keyword
     ? bookmarks.value.filter(({ repository }) =>
-        [repository.fullName, repository.description, repository.descriptionKo, repository.language, ...(repository.topics || [])]
+        [
+          repository.fullName,
+          repository.description,
+          repository.descriptionKo,
+          repository.language,
+          ...(repository.topics || []),
+        ]
           .filter(Boolean)
           .some((value) => String(value).toLowerCase().includes(keyword)),
       )
@@ -36,7 +42,9 @@ const sortedBookmarks = computed(() => {
     return filtered.sort((a, b) => b.repository.agentScore - a.repository.agentScore)
   }
   if (sort.value === 'updated') {
-    return filtered.sort((a, b) => new Date(b.repository.pushedAt || 0) - new Date(a.repository.pushedAt || 0))
+    return filtered.sort(
+      (a, b) => new Date(b.repository.pushedAt || 0) - new Date(a.repository.pushedAt || 0),
+    )
   }
 
   return filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -45,12 +53,18 @@ const sortedBookmarks = computed(() => {
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 
 function formatNumber(value = 0) {
-  return new Intl.NumberFormat('en', { notation: value >= 1000 ? 'compact' : 'standard' }).format(value)
+  return new Intl.NumberFormat('en', { notation: value >= 1000 ? 'compact' : 'standard' }).format(
+    value,
+  )
 }
 
 function formatDate(value) {
   if (!value) return '최근 활동 없음'
-  return new Intl.DateTimeFormat('ko-KR', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value))
+  return new Intl.DateTimeFormat('ko-KR', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(value))
 }
 
 async function loadBookmarks() {
@@ -198,11 +212,24 @@ onMounted(() => {
                 <span class="watch-status"><BellRing :size="14" /> 추적 중</span>
               </div>
 
-              <p>{{ bookmark.repository.descriptionKo || bookmark.repository.description || '레포 설명이 없습니다.' }}</p>
+              <p>
+                {{
+                  bookmark.repository.descriptionKo ||
+                  bookmark.repository.description ||
+                  '레포 설명이 없습니다.'
+                }}
+              </p>
 
               <div class="tag-row">
-                <span v-if="bookmark.repository.language" class="tag">{{ bookmark.repository.language }}</span>
-                <span v-for="topic in bookmark.repository.topics?.slice(0, 3)" :key="topic" class="tag">{{ topic }}</span>
+                <span v-if="bookmark.repository.language" class="tag">{{
+                  bookmark.repository.language
+                }}</span>
+                <span
+                  v-for="topic in bookmark.repository.topics?.slice(0, 3)"
+                  :key="topic"
+                  class="tag"
+                  >{{ topic }}</span
+                >
               </div>
             </div>
 
@@ -225,11 +252,21 @@ onMounted(() => {
         </section>
 
         <nav v-if="totalPages > 1" class="pagination-bar" aria-label="Watchlist pages">
-          <button class="mini-button" type="button" :disabled="page === 1" @click="changePage(page - 1)">
+          <button
+            class="mini-button"
+            type="button"
+            :disabled="page === 1"
+            @click="changePage(page - 1)"
+          >
             <ChevronLeft :size="17" /> Previous
           </button>
           <span>{{ page }} / {{ totalPages }}</span>
-          <button class="mini-button" type="button" :disabled="page === totalPages" @click="changePage(page + 1)">
+          <button
+            class="mini-button"
+            type="button"
+            :disabled="page === totalPages"
+            @click="changePage(page + 1)"
+          >
             Next <ChevronRight :size="17" />
           </button>
         </nav>

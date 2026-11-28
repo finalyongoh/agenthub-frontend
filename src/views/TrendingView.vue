@@ -1,5 +1,13 @@
 <script setup>
-import { ArrowUpDown, CalendarDays, ChevronRight, SlidersHorizontal, Sparkles, Star, TrendingUp } from '@lucide/vue'
+import {
+  ArrowUpDown,
+  CalendarDays,
+  ChevronRight,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  TrendingUp,
+} from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PublicLayout from '@/components/layout/PublicLayout.vue'
@@ -45,11 +53,15 @@ const feedRepositories = computed(() => {
   const direction = filters.order === 'asc' ? 1 : -1
   return [...repositories.value].sort((left, right) => compareRepositories(left, right) * direction)
 })
-const weeklyInsightTitle = computed(() => latestReport.value?.content?.title || latestReport.value?.title || '이번 주 인사이트')
-const weeklyInsightBody = computed(() => sanitizeInsightText(
-  latestReport.value?.content?.executive_summary,
-  '최신 weekly report가 생성되면 이번 주 레포 변화와 주목할 흐름을 이곳에서 바로 확인할 수 있습니다.'
-))
+const weeklyInsightTitle = computed(
+  () => latestReport.value?.content?.title || latestReport.value?.title || '이번 주 인사이트',
+)
+const weeklyInsightBody = computed(() =>
+  sanitizeInsightText(
+    latestReport.value?.content?.executive_summary,
+    '최신 weekly report가 생성되면 이번 주 레포 변화와 주목할 흐름을 이곳에서 바로 확인할 수 있습니다.',
+  ),
+)
 const totalPages = computed(() => Math.max(1, Math.ceil(totalRepositories.value / pageSize.value)))
 const canGoPrevious = computed(() => currentPage.value > 1 && !loading.value)
 const canGoNext = computed(() => currentPage.value < totalPages.value && !loading.value)
@@ -82,7 +94,9 @@ function compareRepositories(left, right) {
     return new Date(left.pushedAt || 0).getTime() - new Date(right.pushedAt || 0).getTime()
   }
   if (filters.sort === 'fetched') {
-    return new Date(left.lastFetchedAt || 0).getTime() - new Date(right.lastFetchedAt || 0).getTime()
+    return (
+      new Date(left.lastFetchedAt || 0).getTime() - new Date(right.lastFetchedAt || 0).getTime()
+    )
   }
   return Number(left.stars || 0) - Number(right.stars || 0)
 }
@@ -92,16 +106,18 @@ function normalizeRepository(repository) {
   const topics = Array.isArray(repository.topics)
     ? repository.topics
     : String(repository.topics || '')
-      .split(',')
-      .map((topic) => topic.trim())
-      .filter(Boolean)
+        .split(',')
+        .map((topic) => topic.trim())
+        .filter(Boolean)
 
   return {
     ...repository,
     id: repository.id,
     owner: repository.owner || ownerFromFullName || 'unknown',
     name: repository.name || nameFromFullName || repository.fullName || 'repository',
-    fullName: repository.fullName || `${repository.owner || ownerFromFullName}/${repository.name || nameFromFullName}`,
+    fullName:
+      repository.fullName ||
+      `${repository.owner || ownerFromFullName}/${repository.name || nameFromFullName}`,
     description: repository.description || repository.readmeSummary || '레포 설명이 아직 없습니다.',
     descriptionKo: repository.descriptionKo || '',
     language: repository.language || '',
@@ -111,10 +127,6 @@ function normalizeRepository(repository) {
     agentScore: Number(repository.agentScore || 0),
     agentCategory: repository.agentCategory || 'unknown-agent',
   }
-}
-
-function categoryLabel(value) {
-  return categories.find((category) => category.value === value)?.label || value || 'AI repository'
 }
 
 async function loadRepositories(page = currentPage.value) {
@@ -141,6 +153,11 @@ async function loadRepositories(page = currentPage.value) {
   } finally {
     loading.value = false
   }
+}
+
+function selectTopic(value) {
+  filters.category = value
+  resetAndLoad()
 }
 
 async function loadLatestReport() {
@@ -252,7 +269,9 @@ onMounted(() => {
                 <p>{{ repository.descriptionKo || repository.description }}</p>
                 <div class="tag-row">
                   <span v-if="repository.language" class="tag">{{ repository.language }}</span>
-                  <span v-for="topic in repository.topics?.slice(0, 4)" :key="topic" class="tag">{{ topic }}</span>
+                  <span v-for="topic in repository.topics?.slice(0, 4)" :key="topic" class="tag">{{
+                    topic
+                  }}</span>
                 </div>
                 <div class="explore-repo-footer">
                   <span><CalendarDays :size="15" /> 이번 주 업데이트</span>
@@ -263,12 +282,26 @@ onMounted(() => {
             </RouterLink>
           </div>
 
-          <nav v-if="totalRepositories > pageSize" class="pagination-bar" aria-label="Repository pages">
-            <button class="mini-button" type="button" :disabled="!canGoPrevious" @click="goToPage(currentPage - 1)">
+          <nav
+            v-if="totalRepositories > pageSize"
+            class="pagination-bar"
+            aria-label="Repository pages"
+          >
+            <button
+              class="mini-button"
+              type="button"
+              :disabled="!canGoPrevious"
+              @click="goToPage(currentPage - 1)"
+            >
               Previous
             </button>
             <span>{{ currentPage }} / {{ totalPages }}</span>
-            <button class="mini-button" type="button" :disabled="!canGoNext" @click="goToPage(currentPage + 1)">
+            <button
+              class="mini-button"
+              type="button"
+              :disabled="!canGoNext"
+              @click="goToPage(currentPage + 1)"
+            >
               Next
             </button>
           </nav>
@@ -283,7 +316,13 @@ onMounted(() => {
               </div>
               <select v-model="filters.category" @change="resetAndLoad">
                 <option value="">All categories</option>
-                <option v-for="category in categories" :key="category.value" :value="category.value">{{ category.label }}</option>
+                <option
+                  v-for="category in categories"
+                  :key="category.value"
+                  :value="category.value"
+                >
+                  {{ category.label }}
+                </option>
               </select>
               <select v-model="filters.language" @change="resetAndLoad">
                 <option value="">All languages</option>
@@ -317,13 +356,12 @@ onMounted(() => {
                 :key="topic.value"
                 class="tag"
                 type="button"
-                @click="filters.category = topic.value; resetAndLoad()"
+                @click="selectTopic(topic.value)"
               >
                 {{ topic.label }}
               </button>
             </div>
           </section>
-
         </aside>
       </section>
     </main>

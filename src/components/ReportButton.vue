@@ -118,8 +118,18 @@ async function submitReport() {
 
     <Teleport to="body">
       <div v-if="open" class="report-backdrop" @click.self="closeModal">
-        <section class="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
-          <button class="report-close" type="button" aria-label="Close report dialog" @click="closeModal">
+        <section
+          class="report-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-title"
+        >
+          <button
+            class="report-close"
+            type="button"
+            aria-label="Close report dialog"
+            @click="closeModal"
+          >
             <X :size="18" />
           </button>
 
@@ -130,8 +140,15 @@ async function submitReport() {
           <form class="report-form" @submit.prevent="submitReport">
             <label>
               신고 항목
-              <select v-model="form.category" :disabled="submitting || !isAuthenticated || !canReport">
-                <option v-for="category in categories" :key="category.value" :value="category.value">
+              <select
+                v-model="form.category"
+                :disabled="submitting || !isAuthenticated || !canReport"
+              >
+                <option
+                  v-for="category in categories"
+                  :key="category.value"
+                  :value="category.value"
+                >
                   {{ category.label }}
                 </option>
               </select>
@@ -152,7 +169,11 @@ async function submitReport() {
 
             <div class="report-actions">
               <button class="report-secondary" type="button" @click="closeModal">닫기</button>
-              <button class="report-primary" type="submit" :disabled="submitting || !isAuthenticated || !canReport">
+              <button
+                class="report-primary"
+                type="submit"
+                :disabled="submitting || !isAuthenticated || !canReport"
+              >
                 {{ submitting ? '접수 중...' : '신고 접수' }}
               </button>
             </div>
@@ -181,7 +202,10 @@ async function submitReport() {
   font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease;
 }
 
 .report-trigger.icon-only {

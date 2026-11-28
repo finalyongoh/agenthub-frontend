@@ -17,11 +17,25 @@ const likeCount = ref(0)
 const form = reactive({ body: '' })
 
 const postId = computed(() => route.params.postId)
-const post = computed(() => posts.value.find((item) => String(item.id) === String(postId.value)) || null)
-const postIndex = computed(() => posts.value.findIndex((item) => String(item.id) === String(post.value?.id)))
-const previousPost = computed(() => postIndex.value > 0 ? posts.value[postIndex.value - 1] : null)
-const nextPost = computed(() => postIndex.value >= 0 && postIndex.value < posts.value.length - 1 ? posts.value[postIndex.value + 1] : null)
-const isOwnPost = computed(() => Boolean(currentUser.value?.id && post.value?.userId && String(currentUser.value.id) === String(post.value.userId)))
+const post = computed(
+  () => posts.value.find((item) => String(item.id) === String(postId.value)) || null,
+)
+const postIndex = computed(() =>
+  posts.value.findIndex((item) => String(item.id) === String(post.value?.id)),
+)
+const previousPost = computed(() => (postIndex.value > 0 ? posts.value[postIndex.value - 1] : null))
+const nextPost = computed(() =>
+  postIndex.value >= 0 && postIndex.value < posts.value.length - 1
+    ? posts.value[postIndex.value + 1]
+    : null,
+)
+const isOwnPost = computed(() =>
+  Boolean(
+    currentUser.value?.id &&
+    post.value?.userId &&
+    String(currentUser.value.id) === String(post.value.userId),
+  ),
+)
 
 function avatarLabel(name) {
   return (name || 'AH').slice(0, 2).toUpperCase()
@@ -160,7 +174,11 @@ onMounted(loadPage)
           <div class="discussion-meta">
             <div class="post-meta-main">
               <span class="inline-author">
-                <img v-if="post.authorProfileImageUrl" :src="post.authorProfileImageUrl" :alt="`${post.author || 'User'} profile`" />
+                <img
+                  v-if="post.authorProfileImageUrl"
+                  :src="post.authorProfileImageUrl"
+                  :alt="`${post.author || 'User'} profile`"
+                />
                 <span v-else>{{ avatarLabel(post.author) }}</span>
                 {{ post.author || 'AgentHub user' }}
               </span>
@@ -181,11 +199,20 @@ onMounted(loadPage)
 
         <div class="discussion-body">
           <p>{{ post.body }}</p>
-          <img v-if="post.imageUrl" class="post-detail-image" :src="post.imageUrl" :alt="`${post.title} attachment`" />
+          <img
+            v-if="post.imageUrl"
+            class="post-detail-image"
+            :src="post.imageUrl"
+            :alt="`${post.title} attachment`"
+          />
         </div>
 
         <section class="article-support">
-          <RouterLink v-if="previousPost" class="article-neighbor-action previous" :to="`/community/${previousPost.id}`">
+          <RouterLink
+            v-if="previousPost"
+            class="article-neighbor-action previous"
+            :to="`/community/${previousPost.id}`"
+          >
             <span>Previous</span>
             <strong>{{ previousPost.title }}</strong>
           </RouterLink>
@@ -195,13 +222,22 @@ onMounted(loadPage)
           </div>
 
           <div class="article-like-zone">
-            <button class="like-button" :class="{ active: liked }" type="button" @click="toggleLike">
+            <button
+              class="like-button"
+              :class="{ active: liked }"
+              type="button"
+              @click="toggleLike"
+            >
               <ThumbsUp :size="20" />
               <span>{{ likeCount }}</span>
             </button>
           </div>
 
-          <RouterLink v-if="nextPost" class="article-neighbor-action next" :to="`/community/${nextPost.id}`">
+          <RouterLink
+            v-if="nextPost"
+            class="article-neighbor-action next"
+            :to="`/community/${nextPost.id}`"
+          >
             <span>Next</span>
             <strong>{{ nextPost.title }}</strong>
           </RouterLink>
@@ -223,7 +259,11 @@ onMounted(loadPage)
           <div class="comment-list">
             <article v-for="comment in comments" :key="comment.id" class="comment-card">
               <div class="comment-avatar" aria-hidden="true">
-                <img v-if="comment.authorProfileImageUrl" :src="comment.authorProfileImageUrl" :alt="`${comment.author || 'User'} profile`" />
+                <img
+                  v-if="comment.authorProfileImageUrl"
+                  :src="comment.authorProfileImageUrl"
+                  :alt="`${comment.author || 'User'} profile`"
+                />
                 <span v-else>{{ avatarLabel(comment.author) }}</span>
               </div>
               <div class="comment-content">

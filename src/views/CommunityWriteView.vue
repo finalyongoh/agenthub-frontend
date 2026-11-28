@@ -17,12 +17,14 @@ const form = reactive({
   body: '',
 })
 const isEditMode = computed(() => Boolean(route.params.postId))
-const pageTitle = computed(() => isEditMode.value ? '게시글 수정' : 'Write a post')
-const submitLabel = computed(() => isEditMode.value ? '수정 완료' : 'Post')
+const pageTitle = computed(() => (isEditMode.value ? '게시글 수정' : 'Write a post'))
+const submitLabel = computed(() => (isEditMode.value ? '수정 완료' : 'Post'))
 
 async function submit() {
   if (!isAuthenticated.value) {
-    error.value = isEditMode.value ? '게시글 수정은 로그인 후 사용할 수 있습니다.' : '게시글 작성은 로그인 후 사용할 수 있습니다.'
+    error.value = isEditMode.value
+      ? '게시글 수정은 로그인 후 사용할 수 있습니다.'
+      : '게시글 작성은 로그인 후 사용할 수 있습니다.'
     return
   }
 
@@ -42,7 +44,9 @@ async function submit() {
       : await communityApi.createPost(payload)
     router.push(isEditMode.value ? `/community/${savedPost.id}` : '/community')
   } catch (err) {
-    error.value = err.message || (isEditMode.value ? '게시글 수정에 실패했습니다.' : '게시글 작성에 실패했습니다.')
+    error.value =
+      err.message ||
+      (isEditMode.value ? '게시글 수정에 실패했습니다.' : '게시글 작성에 실패했습니다.')
   }
 }
 
@@ -125,13 +129,22 @@ onMounted(loadPostForEdit)
           <label class="post-image-select">
             <ImagePlus :size="18" />
             <span>{{ image ? image.name : 'Add image' }}</span>
-            <input type="file" accept=".jpg,.jpeg,image/jpeg,image/jpg,image/png,image/gif,image/webp" @change="selectImage" />
+            <input
+              type="file"
+              accept=".jpg,.jpeg,image/jpeg,image/jpg,image/png,image/gif,image/webp"
+              @change="selectImage"
+            />
           </label>
           <span class="muted-copy">JPG, JPEG, PNG, GIF or WebP · max 10MB</span>
         </div>
         <div v-if="imagePreview || existingImageUrl" class="post-image-preview">
           <img :src="imagePreview || existingImageUrl" alt="Post image preview" />
-          <button v-if="imagePreview" type="button" aria-label="Remove selected image" @click="clearImage">
+          <button
+            v-if="imagePreview"
+            type="button"
+            aria-label="Remove selected image"
+            @click="clearImage"
+          >
             <X :size="18" />
           </button>
         </div>

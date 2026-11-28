@@ -4,7 +4,8 @@ export const fallbackRepositories = [
     fullName: 'frontier-labs/agentic-swarm',
     name: 'agentic-swarm',
     owner: 'frontier-labs',
-    description: 'A lightweight framework for building distributed, communicating AI agents with dynamic task routing.',
+    description:
+      'A lightweight framework for building distributed, communicating AI agents with dynamic task routing.',
     htmlUrl: 'https://github.com/frontier-labs/agentic-swarm',
     language: 'Python',
     topics: ['LLM', 'Agents', 'Orchestration'],
@@ -20,7 +21,8 @@ export const fallbackRepositories = [
     fullName: 'edge-ai/lite-rag',
     name: 'lite-rag',
     owner: 'edge-ai',
-    description: 'High-performance Retrieval-Augmented Generation pipeline designed for edge deployment and low-latency inference.',
+    description:
+      'High-performance Retrieval-Augmented Generation pipeline designed for edge deployment and low-latency inference.',
     htmlUrl: 'https://github.com/edge-ai/lite-rag',
     language: 'Rust',
     topics: ['RAG', 'Edge AI', 'Retrieval'],

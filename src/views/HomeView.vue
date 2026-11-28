@@ -14,7 +14,9 @@ const weeklyReport = ref(null)
 const loading = ref(false)
 const error = ref('')
 
-const weeklyTrending = computed(() => [...repositories.value].sort((a, b) => Number(b.stars || 0) - Number(a.stars || 0)).slice(0, 2))
+const weeklyTrending = computed(() =>
+  [...repositories.value].sort((a, b) => Number(b.stars || 0) - Number(a.stars || 0)).slice(0, 2),
+)
 const explodingNow = computed(() => {
   const weeklyIds = new Set(weeklyTrending.value.map((repo) => repo.id))
   return [...repositories.value]
@@ -23,21 +25,33 @@ const explodingNow = computed(() => {
     .slice(0, 3)
 })
 const reportContent = computed(() => weeklyReport.value?.content || {})
-const reportRepositories = computed(() => (Array.isArray(reportContent.value.repositories) ? reportContent.value.repositories : []))
-const trendSignals = computed(() => (Array.isArray(reportContent.value.trend_signals) ? reportContent.value.trend_signals : []))
+const reportRepositories = computed(() =>
+  Array.isArray(reportContent.value.repositories) ? reportContent.value.repositories : [],
+)
+const trendSignals = computed(() =>
+  Array.isArray(reportContent.value.trend_signals) ? reportContent.value.trend_signals : [],
+)
 const featuredReportRepositories = computed(() => {
-  const featured = Array.isArray(reportContent.value.featured_repositories) ? reportContent.value.featured_repositories : []
+  const featured = Array.isArray(reportContent.value.featured_repositories)
+    ? reportContent.value.featured_repositories
+    : []
 
   return featured
     .map((item) => {
       const repositoryId = stringValue(item?.repository_id || item?.repositoryId || item?.id)
       const source =
-        reportRepositories.value.find((repo) => stringValue(repo.repository_id || repo.repositoryId || repo.id) === repositoryId) || item
+        reportRepositories.value.find(
+          (repo) =>
+            stringValue(repo.repository_id || repo.repositoryId || repo.id) === repositoryId,
+        ) || item
 
       return {
         id: repositoryId,
-        name: textValue(source.full_name || source.fullName || source.name) || 'AI agent repository',
-        reason: textValue(item?.reason || source.summary || source.description) || '주간 리포트에서 주목할 만한 변화로 선정됐습니다.',
+        name:
+          textValue(source.full_name || source.fullName || source.name) || 'AI agent repository',
+        reason:
+          textValue(item?.reason || source.summary || source.description) ||
+          '주간 리포트에서 주목할 만한 변화로 선정됐습니다.',
       }
     })
     .filter((item) => item.id || item.name)
@@ -45,13 +59,15 @@ const featuredReportRepositories = computed(() => {
 const insightBrief = computed(() => {
   return sanitizeInsightText(
     reportContent.value.executive_summary || reportContent.value.summary,
-    '최신 weekly report가 생성되면 수집된 레포의 변화와 신호를 바탕으로 이번 주 흐름을 요약합니다.'
+    '최신 weekly report가 생성되면 수집된 레포의 변화와 신호를 바탕으로 이번 주 흐름을 요약합니다.',
   )
 })
 const previewSignals = computed(() => {
   const signals = trendSignals.value.slice(0, 2).map((signal) => ({
     title: textValue(signal.title || signal.label || signal.name) || '주간 변화 신호',
-    body: textValue(signal.summary || signal.description || signal.reason) || '수집된 레포 지표를 기반으로 변화를 추적합니다.',
+    body:
+      textValue(signal.summary || signal.description || signal.reason) ||
+      '수집된 레포 지표를 기반으로 변화를 추적합니다.',
   }))
 
   if (signals.length) return signals
@@ -59,7 +75,9 @@ const previewSignals = computed(() => {
   return [
     {
       title: featuredReportRepositories.value[0]?.name || 'AI 도구 생태계',
-      body: featuredReportRepositories.value[0]?.reason || '프레임워크, 에이전트, RAG 도구의 최신 변화를 추적합니다.',
+      body:
+        featuredReportRepositories.value[0]?.reason ||
+        '프레임워크, 에이전트, RAG 도구의 최신 변화를 추적합니다.',
     },
     {
       title: '레포 변화 신호',
@@ -110,7 +128,12 @@ function formatNumber(value = 0) {
 }
 
 function risingScore(repository) {
-  return freshnessScore(repository.pushedAt) + Number(repository.agentScore || 0) + Math.log10(Number(repository.stars || 0) + 1) * 8 + topicFitScore(repository)
+  return (
+    freshnessScore(repository.pushedAt) +
+    Number(repository.agentScore || 0) +
+    Math.log10(Number(repository.stars || 0) + 1) * 8 +
+    topicFitScore(repository)
+  )
 }
 
 function freshnessScore(value) {
@@ -126,7 +149,8 @@ function freshnessScore(value) {
 }
 
 function topicFitScore(repository) {
-  const target = `${repository.agentCategory || ''} ${(repository.topics || []).join(' ')} ${repository.description || ''}`.toLowerCase()
+  const target =
+    `${repository.agentCategory || ''} ${(repository.topics || []).join(' ')} ${repository.description || ''}`.toLowerCase()
   const keywords = ['agent', 'mcp', 'llm', 'rag', 'browser', 'coding', 'workflow', 'tool']
   return keywords.filter((keyword) => target.includes(keyword)).length * 3
 }
@@ -167,7 +191,10 @@ onMounted(() => {
           <span>빠르게 성장하는</span>
           <span>AI agent를 발견하세요</span>
         </h1>
-        <p>오픈소스 AI 생태계의 흐름을 실시간으로 분석하고, 주목받는 모델·프레임워크·데이터셋을 한눈에 확인하세요.</p>
+        <p>
+          오픈소스 AI 생태계의 흐름을 실시간으로 분석하고, 주목받는 모델·프레임워크·데이터셋을
+          한눈에 확인하세요.
+        </p>
 
         <form class="command-search" @submit.prevent="search">
           <Search :size="24" />
@@ -177,7 +204,14 @@ onMounted(() => {
 
         <div class="popular-topics" aria-label="인기 토픽">
           <span>인기 토픽:</span>
-          <button v-for="topic in topicButtons" :key="topic" type="button" @click="openTopic(topic)">{{ topic }}</button>
+          <button
+            v-for="topic in topicButtons"
+            :key="topic"
+            type="button"
+            @click="openTopic(topic)"
+          >
+            {{ topic }}
+          </button>
         </div>
       </section>
 
@@ -211,7 +245,12 @@ onMounted(() => {
           </div>
 
           <div v-if="explodingNow.length" class="ranking-list">
-            <RouterLink v-for="(repo, index) in explodingNow" :key="repo.id" class="ranking-row" :to="`/repositories/${repo.id}`">
+            <RouterLink
+              v-for="(repo, index) in explodingNow"
+              :key="repo.id"
+              class="ranking-row"
+              :to="`/repositories/${repo.id}`"
+            >
               <span class="rank">{{ index + 1 }}</span>
               <div>
                 <strong>{{ repo.name }}</strong>
@@ -222,7 +261,9 @@ onMounted(() => {
                   <span>Stars {{ formatNumber(repo.stars) }}</span>
                 </div>
               </div>
-              <span class="velocity-number">{{ repo.topics?.[0] || repo.agentCategory || 'AI agent' }}</span>
+              <span class="velocity-number">{{
+                repo.topics?.[0] || repo.agentCategory || 'AI agent'
+              }}</span>
             </RouterLink>
           </div>
         </div>

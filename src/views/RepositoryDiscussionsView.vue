@@ -12,8 +12,12 @@ const discussions = ref([])
 const repositoryDetail = ref(null)
 
 const repositoryId = computed(() => route.params.id)
-const fallbackRepository = computed(() => fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)))
-const repository = computed(() => repositoryDetail.value || fallbackRepository.value || fallbackRepositories[0])
+const fallbackRepository = computed(() =>
+  fallbackRepositories.find((repository) => String(repository.id) === String(repositoryId.value)),
+)
+const repository = computed(
+  () => repositoryDetail.value || fallbackRepository.value || fallbackRepositories[0],
+)
 
 async function loadRepository() {
   try {
@@ -60,40 +64,51 @@ onMounted(loadPage)
       </section>
 
       <template v-else>
-      <section class="board-toolbar">
-        <div class="section-title">
-          <h2>{{ repository.name }} discussions</h2>
-          <span class="muted-copy">{{ loading ? 'Refreshing...' : `${discussions.length} entries` }}</span>
-        </div>
-
-        <RouterLink class="mini-button accent" :to="`/repositories/${repositoryId}/discussions/new`">
-          <MessageSquarePlus :size="16" />
-          New discussion
-        </RouterLink>
-      </section>
-
-      <section class="board-list community-post-list title-only">
-        <RouterLink
-          v-if="discussions.length"
-          v-for="(discussion, index) in discussions"
-          :key="discussion.id"
-          class="board-row community-post-card"
-          :to="`/repositories/${repositoryId}/discussions/${discussion.id}`"
-        >
-          <span class="board-index">{{ discussions.length - index }}</span>
-          <div class="community-post-content">
-            <strong>{{ discussion.title }}</strong>
-            <span class="community-post-meta">
-              <span>{{ discussion.author || 'AgentHub user' }} · {{ discussion.createdAt?.slice(0, 10) || 'Today' }}</span>
-              <span v-if="discussion.hasImage" class="post-image-indicator"><ImageIcon :size="14" /> Image</span>
-            </span>
+        <section class="board-toolbar">
+          <div class="section-title">
+            <h2>{{ repository.name }} discussions</h2>
+            <span class="muted-copy">{{
+              loading ? 'Refreshing...' : `${discussions.length} entries`
+            }}</span>
           </div>
-        </RouterLink>
-        <article v-else class="empty-state">
-          <h2>아직 discussion이 없습니다</h2>
-          <p>이 레포에 대한 첫 discussion을 작성해보세요.</p>
-        </article>
-      </section>
+
+          <RouterLink
+            class="mini-button accent"
+            :to="`/repositories/${repositoryId}/discussions/new`"
+          >
+            <MessageSquarePlus :size="16" />
+            New discussion
+          </RouterLink>
+        </section>
+
+        <section class="board-list community-post-list title-only">
+          <template v-if="discussions.length">
+            <RouterLink
+              v-for="(discussion, index) in discussions"
+              :key="discussion.id"
+              class="board-row community-post-card"
+              :to="`/repositories/${repositoryId}/discussions/${discussion.id}`"
+            >
+              <span class="board-index">{{ discussions.length - index }}</span>
+              <div class="community-post-content">
+                <strong>{{ discussion.title }}</strong>
+                <span class="community-post-meta">
+                  <span
+                    >{{ discussion.author || 'AgentHub user' }} ·
+                    {{ discussion.createdAt?.slice(0, 10) || 'Today' }}</span
+                  >
+                  <span v-if="discussion.hasImage" class="post-image-indicator"
+                    ><ImageIcon :size="14" /> Image</span
+                  >
+                </span>
+              </div>
+            </RouterLink>
+          </template>
+          <article v-else class="empty-state">
+            <h2>아직 discussion이 없습니다</h2>
+            <p>이 레포에 대한 첫 discussion을 작성해보세요.</p>
+          </article>
+        </section>
       </template>
     </main>
   </PublicLayout>
